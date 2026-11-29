@@ -34,7 +34,7 @@ async function check(w, h, label, lang) {
   const f = document.createElement('iframe');
   f.style.width = w + 'px';
   f.style.height = h + 'px';
-  f.src = '../www/index.html?mute&noserver&bot=0.0001';
+  f.src = '../www/index.html?mute&splash&noserver&bot=0.0001';
   document.body.appendChild(f);
   await new Promise((r) => (f.onload = r));
   await wait(150);
@@ -61,7 +61,7 @@ async function check(w, h, label, lang) {
   const audit = (what, root) => {
     const W = win.innerWidth;
     for (const el of root.querySelectorAll('*')) {
-      if (!vis(el) || el.closest('#tags') || el.id === 'bestTag' || el.tagName === 'svg' || el.closest('svg')) continue;
+      if (!vis(el) || el.closest('#tags') || el.matches('.play-shine') || el.id === 'bestTag' || el.tagName === 'svg' || el.closest('svg')) continue;
       const r = rect(el);
       const scroller = el.closest('.grid, .rank-list, .scroll');
       if (!scroller && (r.right > W + 1 || r.left < -1)) problems.push(`${what}: ${name(el)} sticks out (${Math.round(r.left)}..${Math.round(r.right)} of ${W})`);
@@ -91,11 +91,16 @@ async function check(w, h, label, lang) {
   const modal = (id, open) => { open(); run(2); const m = doc.getElementById(id); audit(id, m); reachable(id, m); };
   const close = (id) => doc.getElementById(id).classList.add('hidden');
 
+  // studio splash (shown silently), then tapped away
+  const sp = doc.getElementById('splash');
+  if (sp) { audit('splash', sp); sp.remove(); }
   // menu
   G.toMenu(false); run(2);
   audit('menu', doc.getElementById('menu'));
   reachable('menu', doc.getElementById('menu'));
-  overlaps('menu', ['.menu-top', '.menu-stats', '.menu-actions']);
+  overlaps('menu', ['.menu-top', '.logo', '.menu-stats', '.menu-actions']);
+  modal('missions', () => G.ui.openMissions());
+  close('missions');
   // solo HUD, with the elevator button, huge floor and coin numbers
   G.startRun(); run(3);
   G.ui.hud(5123, 12345678, 2);
@@ -125,6 +130,13 @@ async function check(w, h, label, lang) {
   modal('raceOver', () => G.ui.raceOver({ reason: 'time', order: G.sim.bodies.slice(), rank: 1, rankReward: 150, picked: 99, earned: 249,
     rp: { delta: 40, rp: 2770, tier: 'master', prevTier: 'diamond', placed: true, placeN: 5, placedNow: false } }));
   close('raceOver');
+  // timer attack HUD
+  G.startTA(); run(60 * 5);
+  G.ui.taHud(7);
+  audit('ta hud', doc.getElementById('hud'));
+  overlaps('ta hud', ['#btnPause', '.hud-floor', '.hud-coins', '#hAbility', '.race-bar', '.dpad', '#jumpBtn']);
+  modal('leave', () => G.ui.overlay('leave', true));
+  close('leave');
   G.toMenu(false); run(2);
   modal('settings', () => G.ui.openSettings());
   G.ui.closeSettings();

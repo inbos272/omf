@@ -54,11 +54,12 @@
 
       if (this.wasAir) {
         this.wasAir = false;
-        const base = 0.42 - 0.34 * this.skill;
+        // Reaction time after landing: strong bots barely pause at all.
+        const base = Math.max(0.015, 0.34 - 0.33 * this.skill);
         this.wait = base * (0.6 + this.rng() * 0.8);
         // Weaker bots misjudge distances now and then; strong ones almost never do.
-        const miss = (1 - this.skill) * (1 - this.skill) * 0.35;
-        this.reach = (0.8 + this.skill * 0.1) + (this.rng() < miss ? 0.3 : 0);
+        const miss = (1 - this.skill) * (1 - this.skill) * 0.25;
+        this.reach = (0.8 + this.skill * 0.14) + (this.rng() < miss ? 0.3 : 0);
       }
 
       if (this.chargeT > 0) {

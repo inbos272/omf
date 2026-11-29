@@ -102,7 +102,7 @@ function makeEnv() {
 function makeClient(env, name, skin, skill) {
   const c = { name, skin, ended: null, lost: false, hosted: false, queueSeen: 0, events: 0 };
   c.net = new S.Net({ baseUrl: 'https://fake', socketFactory: env.socket, now: () => clock });
-  c.me = { pid: 'pid-' + name, name, skin, ab: '' };
+  c.me = { pid: 'pid-' + name + '-0000', name, skin, ab: '' };
   c.bot = new S.Bot(skill, name.length * 31 + 7, 0.3);
   c.handlers = {
     queue: () => { c.queueSeen++; },
@@ -123,6 +123,23 @@ function makeClient(env, name, skin, skill) {
   return c;
 }
 
+// Online play needs a registered name (the matchmaker refuses others), as in the real game.
+async function reg(env, ...clients) {
+  const ledger = env.LEDGER.get(env.LEDGER.idFromName('global')).o;
+  await ledger.migrateNames();
+  for (const c of clients) {
+    const r = await ledger.nick({ pid: c.me.pid, name: c.me.name });
+    if (!r.ok) throw new Error('could not register ' + c.me.name + ': ' + r.code);
+  }
+}
+// What the Cloudflare runtime does on its own: run each room's alarm when its time comes.
+async function fireAlarms(env) {
+  for (const o of env.ROOM.inst.values()) {
+    const at = o.ctx.storage.alarm;
+    if (at !== null && at !== undefined && clock >= at) { o.ctx.storage.alarm = null; await o.alarm(); }
+  }
+}
+
 async function race(env, clients, opts) {
   opts = opts || {};
   const dt = C.DT;
@@ -132,8 +149,13 @@ async function race(env, clients, opts) {
   for (let step = 0; step < total; step++) {
     clock += dt * 1000;
     const elapsed = (clock - startAt) / 1000;
+    // opts.stall = [from, to]: the host's phone freezes (app in background) for that window.
+    if (opts.stall && elapsed >= opts.stall[0] && !opts.stalled) { opts.stalled = clients.find((c) => c.net.isHost); if (opts.onStall) opts.onStall(); }
+    if (opts.stall && elapsed >= opts.stall[1] && opts.stalled && !opts.unstalled) { opts.unstalled = true; if (opts.onUnstall) opts.onUnstall(); }
     for (const c of clients) {
       if (c.dropped || !c.sim) continue;
+      if (opts.stalled && !opts.unstalled && c === opts.stalled) continue;
+      if (opts.during && opts.stalled && !opts.unstalled) opts.during(elapsed);
       if (elapsed >= 0 && !c.sim.started) c.sim.started = true;
       if (!c.sim.started) continue;
       c.sim.runTime = Math.max(0, elapsed - dt);
@@ -166,7 +188,7 @@ async function race(env, clients, opts) {
       const ghost = b.sim.bodies.find((x) => x.slot === a.net.slot);
       if (ghost && !a.sim.dead && !ghost.dead) maxGap = Math.max(maxGap, Math.hypot(S.wrapD(ghost.x - a.sim.p.x), ghost.y - a.sim.p.y));
     }
-    if (step % 8 === 0) await flush();
+    if (step % 8 === 0) { await fireAlarms(env); await flush(); }
   }
   for (let i = 0; i < 20; i++) await flush();
   return maxGap;
@@ -198,6 +220,7 @@ function unitRules() {
 async function casualMatch() {
   const env = makeEnv();
   const clients = [makeClient(env, 'Ann', 'mint', 0.8), makeClient(env, 'Bo', 'cat', 0.6), makeClient(env, 'Cy', 'frog', 0.5)];
+  await reg(env, ...clients);
   for (const c of clients) c.net.find('casual', c.me, c.handlers);
   await flush();
   const queued = clients.every((c) => c.queueSeen > 0);
@@ -231,8 +254,9 @@ async function rankedHostDrop() {
   const env = makeEnv();
   const ledger = env.LEDGER.get(env.LEDGER.idFromName('global')).o;
   // Players saved before placement matches existed (ranked games played, no `placed` field).
-  for (const n of ['Dee', 'Eli']) await ledger.ctx.storage.put('p:pid-' + n, { pid: 'pid-' + n, name: n, rp: 650, casualWins: 5, rankedGames: 3 });
+  for (const n of ['Dee', 'Eli']) await ledger.ctx.storage.put('p:pid-' + n + '-0000', { pid: 'pid-' + n + '-0000', name: n, nickSet: true, rp: 650, casualWins: 5, rankedGames: 3 });
   const locked = makeClient(env, 'Fin', 'bot', 0.5);
+  await reg(env, locked);
   locked.net.find('ranked', locked.me, locked.handlers);
   await flush();
   const lockOk = locked.error === 'locked';
@@ -261,6 +285,7 @@ async function rankedHostDrop() {
 async function earlyEndAndRejoin() {
   const env = makeEnv();
   const clients = [makeClient(env, 'Gus', 'mint', 0.7), makeClient(env, 'Hal', 'cat', 0.7)];
+  await reg(env, ...clients);
   for (const c of clients) c.net.find('casual', c.me, c.handlers);
   await flush();
   clock += 10500;
@@ -278,12 +303,13 @@ async function earlyEndAndRejoin() {
   let token = null, roomId = null;
   const origJoin = a.net._joinRoom.bind(a.net);
   a.net._joinRoom = (room, tok) => { roomId = room; token = tok; origJoin(room, tok); };
+  await reg(env2, a, b);
   for (const c of [a, b]) c.net.find('casual', c.me, c.handlers);
   await flush();
   clock += 10500;
   await env2.MATCH.get(env2.MATCH.idFromName('casual')).o.alarm();
   for (let i = 0; i < 10; i++) await flush();
-  a.net.close();
+  a.net.leave(); // quitting on purpose
   await flush();
   const leftSeen = b.net.leftSlots.has(a.net.slot);
   let rejoinError = null;
@@ -301,6 +327,7 @@ async function refreshAfterFall() {
   const env = makeEnv();
   const c = makeClient(env, 'Kim', 'mint', 0.4);
   c.noSettle = true;
+  await reg(env, c);
   let roomId = null;
   const origJoin = c.net._joinRoom.bind(c.net);
   c.net._joinRoom = (room, tok) => { roomId = room; origJoin(room, tok); };
@@ -329,6 +356,7 @@ async function leaderboard() {
   const env = makeEnv();
   const net = new S.Net({ baseUrl: 'https://fake', fetchFn: (u, o) => worker.fetch(new Request(u, o), env) });
   const pid = (n) => 'pid-' + n + '-0000';
+  for (const [p, n] of [['ann', 'Ann'], ['bob', 'Bob'], ['cid', 'Cid']]) await net.claimNick(pid(p), n);
   const sent = [
     await net.submitScore(pid('ann'), 'Ann', 120),
     await net.submitScore(pid('bob'), 'Bob', 300),
@@ -355,7 +383,7 @@ async function leaderboard() {
   await ledger.apply({ mode: 'ranked', players: [{ pid: pid('ann'), name: 'Anna', place: 5 }] }); // peak stays 40
   const rp = await net.top('rp', pid('ann'));
   const outsider = await net.top('floor', pid('zed'));
-  for (let i = 0; i < 120; i++) await net.submitScore(pid('p' + i), 'P' + i, 500 + i);
+  for (let i = 0; i < 120; i++) { await net.claimNick(pid('p' + i), 'P' + i); await net.submitScore(pid('p' + i), 'P' + i, 500 + i); }
   const full = await net.top('floor', pid('ann'));
   const old = await new S.Net({ baseUrl: 'https://x', fetchFn: async () => new Response('Sky Tower online server') }).top('floor', pid('ann'));
   log(`LEADERBOARD: sent ${sent.join('/')} rejected ${rejected.join('/')} | floor top ${order1} (me #${t1.me.rank} ${t1.me.v}F, ids hidden=${noIds}) | renamed ${t2.top[1].name} | rp top ${rp.top.map((e) => e.name + ':' + e.v).join(',')} me ${rp.me.v} | outsider rank ${outsider.me.rank} | after 120 more: ${full.top.length} rows, me ${full.me.rank} ${full.me.v}F | old server → ${old}`);
@@ -409,6 +437,8 @@ async function hallOfFame() {
   const pid = (n) => 'pid-' + n + '-0000';
   // A record from before the hall of fame existed.
   await ledger.ctx.storage.put('top:floor', [{ pid: pid('old'), name: 'Veteran', v: 3500, t: 1 }]);
+  await net.claimNick(pid('near'), 'Nearly');
+  await net.claimNick(pid('ace'), 'Ace');
   await net.submitScore(pid('near'), 'Nearly', 2999);
   await net.submitScore(pid('ace'), 'Ace', 3001);
   await net.submitScore(pid('ace'), 'Ace', 3400); // better run: same entry, bigger number
@@ -460,6 +490,108 @@ async function adminApi() {
     && exp.ok && Object.keys(exp.data).length > 3 && season.players === 2 && after.rp === 0 && after.placed === false;
 }
 
+// Look-alike names, reserved names, and no online play or rankings without a registered name.
+async function nicknamesHard() {
+  const env = makeEnv();
+  const net = new S.Net({ baseUrl: 'https://fake', fetchFn: (u, o) => worker.fetch(new Request(u, o), env), socketFactory: env.socket, now: () => clock });
+  const A = 'pid-aaa-0000', B = 'pid-bbb-0000', U = 'pid-uuu-0000';
+  const r = [
+    await net.claimNick(A, 'Alice'),
+    await net.claimNick(B, 'Al​ice'),     // zero-width space inside
+    await net.claimNick(B, 'Аlice'),           // Cyrillic А
+    await net.claimNick(B, 'ALICE '),          // case + trailing space
+    await net.claimNick(B, 'A l i c e'),       // spaced out
+    await net.claimNick(B, 'Climber1234'),     // the automatic placeholder pattern
+    await net.claimNick(B, '​‍'),    // nothing visible
+    await net.claimNick(B, 'Bob0'),
+    await net.claimNick(A, 'BobO'),            // 0 vs O
+  ];
+  const want = 'ok,taken,taken,taken,taken,reserved,invalid,ok,taken';
+  const unreg = await net.submitScore(U, 'Ghost', 50);
+  const ghost = makeClient(env, 'Ghost', 'bot', 0.5);
+  ghost.me.pid = U;
+  ghost.net.find('casual', ghost.me, ghost.handlers);
+  await flush();
+  // Old data: two players saved with the same name before the registry existed.
+  const env2 = makeEnv();
+  const l2 = env2.LEDGER.get(env2.LEDGER.idFromName('global')).o;
+  await l2.ctx.storage.put('p:pid-old1-000', { pid: 'pid-old1-000', name: 'Dup', nickSet: true, best: 900, rankedGames: 4 });
+  await l2.ctx.storage.put('p:pid-old2-000', { pid: 'pid-old2-000', name: 'dup', nickSet: true, best: 10 });
+  await l2.ctx.storage.put('top:floor', [{ pid: 'pid-old1-000', name: 'Dup', v: 900, t: 1 }, { pid: 'pid-old2-000', name: 'dup', v: 10, t: 2 }]);
+  await worker.fetch(new Request('https://fake/top?type=floor&pid=x'), env2); // first request after the update runs the repair
+  const p1 = await l2.get('pid-old1-000'), p2 = await l2.get('pid-old2-000');
+  const board = (await l2.top('floor', 'x')).top.map((e) => e.name).join(',');
+  log(`NAMES (hard): ${r.join(',')} (want ${want}) | score without name ${unreg ? 'accepted' : 'refused'} | unnamed player queue → ${ghost.error} | old duplicates → "${p1.name}"/"${p2.name}" (registered ${p1.nickSet}/${p2.nickSet}) board ${board}`);
+  return r.join() === want && !unreg && ghost.error === 'nick' && p1.name === 'Dup' && p1.nickSet && !p2.nickSet && /^Climber-/.test(p2.name) && board.startsWith('Dup,Climber-');
+}
+
+// A phone drops off mid-race and comes back: same slot, nobody forfeits, the others are told it
+// was away and back. A phone that never comes back counts as having left after 15 s.
+async function dropAndRejoin() {
+  const env = makeEnv();
+  const a = makeClient(env, 'Uma', 'frog', 0.7), b = makeClient(env, 'Vic', 'cat', 0.7);
+  await reg(env, a, b);
+  let away = 0, back = 0, recon = [];
+  b.handlers.away = (slot, isAway) => { if (isAway) away++; else back++; };
+  a.handlers.reconnecting = (on) => recon.push(on);
+  for (const c of [a, b]) c.net.find('casual', c.me, c.handlers);
+  await flush();
+  clock += 10500;
+  await env.MATCH.get(env.MATCH.idFromName('casual')).o.alarm();
+  for (let i = 0; i < 10; i++) await flush();
+  await race(env, [a, b], { stopAt: 6 });
+  const room = [...env.ROOM.inst.values()].pop();
+  const slotA = a.net.slot;
+  a.net.rws.close();                       // the network drops (not a 'leave')
+  await flush();
+  const awayNow = room.m.gone[slotA] !== undefined && !room.m.results[slotA];
+  await new Promise((r) => setTimeout(r, 400));
+  for (let i = 0; i < 10; i++) await flush();
+  const rejoined = a.net.phase === 'room' && room.m.gone[slotA] === undefined && a.sim && a.sim.started;
+  // Second drop, and this time the phone stays gone.
+  a.net.room = null;
+  a.net.rws.close();
+  await flush();
+  clock += 16000;
+  await fireAlarms(env);
+  for (let i = 0; i < 6; i++) await flush();
+  const forfeited = !!(room.m.results[slotA] && room.m.results[slotA].dc) && b.net.leftSlots.has(slotA);
+  log(`DROP & REJOIN: away while dropped=${awayNow} | rejoined same race=${rejoined} (reconnecting ${recon.join('→')}) | others saw away ${away}× back ${back}× | gone for good → left after grace=${forfeited}`);
+  return awayNow && rejoined && away >= 1 && back >= 1 && forfeited;
+}
+
+// The host's phone freezes for 3 s mid-race (it runs the AI). The other phone must keep the AI
+// climbing on its own at once, and the server must hand the AI over to it within ~2 s.
+async function hostStall() {
+  const env = makeEnv();
+  const a = makeClient(env, 'Wes', 'frog', 0.7), b = makeClient(env, 'Xia', 'cat', 0.7);
+  await reg(env, a, b);
+  for (const c of [a, b]) c.net.find('casual', c.me, c.handlers);
+  await flush();
+  clock += 10500;
+  await env.MATCH.get(env.MATCH.idFromName('casual')).o.alarm();
+  for (let i = 0; i < 10; i++) await flush();
+  let other = null, start = null, moved = 0, coveredAt = null, handedAt = null;
+  const opts = {
+    stall: [10, 13],
+    onStall: () => {
+      other = [a, b].find((c) => !c.net.isHost);
+      start = other.sim.bodies.filter((x) => other.net.roster[x.slot].ai).map((x) => x.y);
+    },
+    during: (el) => {
+      const ais = other.sim.bodies.filter((x) => other.net.roster[x.slot].ai);
+      if (coveredAt === null && ais.some((x) => !x.remote)) coveredAt = el - 10;
+      if (handedAt === null && other.net.isHost) handedAt = el - 10;
+      if (el > 11.5) moved = ais.filter((x, i) => Math.abs(x.y - start[i]) > 1).length;
+    },
+    stopAt: 20,
+  };
+  await race(env, [a, b], opts);
+  const stillMoving = other.sim.bodies.filter((x) => other.net.roster[x.slot].ai && !x.dead).length;
+  log(`HOST STALL: other phone covered the AI after ${coveredAt === null ? '-' : coveredAt.toFixed(2)}s, ${moved}/3 AI kept climbing | server made it host after ${handedAt === null ? '-' : handedAt.toFixed(2)}s | AI still racing at 20s: ${stillMoving}`);
+  return coveredAt !== null && coveredAt < 1.5 && moved >= 2 && handedAt !== null && handedAt < 3;
+}
+
 // Ranked placement: five games with no RP change, then a first tier from Bronze to Gold.
 async function placement() {
   const env = makeEnv();
@@ -482,7 +614,7 @@ async function placement() {
   // Placement players wait in the queue as if they were mid-Silver.
   const c = makeClient(env, 'Newb', 'bot', 0.5);
   c.me.pid = 'pid-newb-0000';
-  await ledger.ctx.storage.put('p:' + c.me.pid, { pid: c.me.pid, name: 'Newb', casualWins: 5, rankedGames: 0, placed: false, placements: [] });
+  await ledger.ctx.storage.put('p:' + c.me.pid, { pid: c.me.pid, name: 'Newb', nickSet: true, casualWins: 5, rankedGames: 0, placed: false, placements: [] });
   c.net.find('ranked', c.me, c.handlers);
   await flush();
   const q = env.MATCH.get(env.MATCH.idFromName('ranked')).o.queue();
@@ -555,6 +687,9 @@ async function versionCheck() {
     pass = (await placement()) && pass;
     pass = (await hallOfFame()) && pass;
     pass = (await adminApi()) && pass;
+    pass = (await nicknamesHard()) && pass;
+    pass = (await dropAndRejoin()) && pass;
+    pass = (await hostStall()) && pass;
     pass = netSmooth() && pass;
     pass = (await refreshAfterFall()) && pass;
     pass = (await casualMatch()) && pass;

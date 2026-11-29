@@ -1,7 +1,14 @@
 // Room: one Durable Object per match. It hands out the shared seed and start time, relays
 // player snapshots and events between clients, collects results, and settles rank points.
-// Physics runs on the clients; the lowest connected human slot also simulates the AI rivals.
-import { aiSkillForRp, orderResults, chooseHost, JOIN_MS, COUNTDOWN_MS, RACE_MS, GRACE_MS, AI_WAIT_MS } from './rules.js';
+// Physics runs on the clients; one connected human (the "host") also simulates the AI rivals.
+//
+// Connection trouble is expected on phones (screen lock, Wi-Fi ↔ LTE, tunnels):
+//  - A dropped socket is not a forfeit. The player is "away" for up to DC_GRACE_MS and may
+//    reconnect with the same token; only after that do they count as having left.
+//  - Leaving on purpose ({t:'leave'}) forfeits at once.
+//  - If the host stops sending AI updates for HOST_STALL_MS (app in background, slow phone),
+//    another connected player is made host, so the AI never stays frozen.
+import { aiSkillForRp, orderResults, chooseHost, JOIN_MS, COUNTDOWN_MS, RACE_MS, GRACE_MS, AI_WAIT_MS, DC_GRACE_MS, HOST_STALL_MS } from './rules.js';
 
 const send = (ws, msg) => { try { ws.send(JSON.stringify(msg)); } catch (e) { /* socket already gone */ } };
 const toFloor = (v) => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
@@ -12,6 +19,7 @@ export class Room {
     this.ctx = ctx;
     this.env = env;
     this.m = null;
+    this.lastAiAt = 0; // in memory only: when the host last sent AI states
   }
 
   now() { return this.env.NOW ? this.env.NOW() : Date.now(); }
@@ -36,13 +44,13 @@ export class Room {
   async init(cfg) {
     const roster = cfg.players.map((p, i) => ({ slot: i, ai: false, pid: p.pid, name: p.name, skin: p.skin, ab: p.ab, rp: p.rp, token: p.token }));
     for (let i = 0; i < cfg.ai; i++) {
-      const s = aiSkillForRp(cfg.avgRp || 0, Math.random());
+      const s = aiSkillForRp(cfg.mode === 'ranked' ? cfg.avgRp || 0 : -1, Math.random());
       roster.push({ slot: roster.length, ai: true, skill: s.skill, aggro: s.aggro });
     }
     const now = this.now();
-    this.m = { mode: cfg.mode, seed: cfg.seed, roster, startAt: now + JOIN_MS + COUNTDOWN_MS, results: {}, ended: false, host: -1 };
+    this.m = { mode: cfg.mode, seed: cfg.seed, roster, startAt: now + JOIN_MS + COUNTDOWN_MS, results: {}, ended: false, host: -1, gone: {} };
     await this.save();
-    await this.ctx.storage.setAlarm(this.m.startAt + RACE_MS + GRACE_MS);
+    await this.schedule();
     return { ok: true, slots: roster.length };
   }
 
@@ -63,10 +71,14 @@ export class Room {
     for (const ws of this.ctx.getWebSockets()) if (ws !== except && ws.deserializeAttachment()) send(ws, msg);
   }
 
-  async updateHost() {
-    const h = chooseHost(this.m.roster, this.connected());
+  // exclude: a stalled host to pass over (kept if nobody else is connected).
+  async updateHost(exclude) {
+    const conn = this.connected();
+    if (exclude !== undefined && conn.size > 1) conn.delete(exclude);
+    const h = chooseHost(this.m.roster, conn);
     if (h !== this.m.host) {
       this.m.host = h;
+      this.lastAiAt = this.now();
       await this.save();
       this.broadcast({ t: 'host', slot: h });
     }
@@ -82,10 +94,20 @@ export class Room {
       ws.close(4004, 'unknown room or token');
       return;
     }
+    // A reconnect replaces any half-dead socket still open for the same slot.
+    for (const other of this.ctx.getWebSockets()) {
+      const a = other !== ws && other.deserializeAttachment();
+      if (a && a.slot === r.slot) { other.serializeAttachment(null); try { other.close(4001, 'replaced'); } catch (e) { /* gone */ } }
+    }
+    m.gone = m.gone || {};
+    const rejoin = m.gone[r.slot] !== undefined;
+    delete m.gone[r.slot];
     ws.serializeAttachment({ slot: r.slot, pid });
+    await this.save();
     await this.updateHost();
-    send(ws, { t: 'hello', you: r.slot, mode: m.mode, seed: m.seed, startAt: m.startAt, now: this.now(), host: m.host, roster: this.publicRoster() });
-    this.broadcast({ t: 'joined', slot: r.slot }, ws);
+    send(ws, { t: 'hello', you: r.slot, mode: m.mode, seed: m.seed, startAt: m.startAt, now: this.now(), host: m.host, roster: this.publicRoster(), rejoin });
+    this.broadcast({ t: rejoin ? 'back' : 'joined', slot: r.slot }, ws);
+    await this.schedule();
   }
 
   async webSocketMessage(ws, data) {
@@ -102,12 +124,21 @@ export class Room {
         send(ws, { t: 'pong', c: msg.c, s: this.now() });
         break;
       case 's':
-      case 'ev':
+      case 'ev': {
         // Hot path (~20 msgs/s per player): relay straight away, nothing stored.
         this.broadcast({ ...msg, from: a.slot }, ws);
+        // Host gone quiet while AI are still racing: hand the AI to someone who is here.
+        const now = this.now();
+        if (!this.lastAiAt) this.lastAiAt = now;
+        if (msg.t === 's' && a.slot !== m.host && m.host >= 0 && now > m.startAt + 1500 && now - this.lastAiAt > HOST_STALL_MS
+          && m.roster.some((r) => r.ai && !m.results[r.slot])) {
+          await this.updateHost(m.host);
+        }
         break;
+      }
       case 'ai':
         if (a.slot !== m.host) break;
+        this.lastAiAt = this.now();
         this.broadcast({ ...msg, from: a.slot }, ws);
         // Remember each AI's latest progress: if the host vanishes before reporting, the AI is
         // ranked by what it had actually climbed instead of counting as 0 floors.
@@ -131,6 +162,17 @@ export class Room {
         await this.save();
         await this.settle();
         break;
+      case 'leave': // quitting on purpose: last place now, no coming back
+        if (!m.results[a.slot]) {
+          m.results[a.slot] = { dc: true, floor: 0 };
+          this.broadcast({ t: 'left', slot: a.slot }, ws);
+        }
+        ws.serializeAttachment(null);
+        try { ws.close(1000, 'left'); } catch (e) { /* gone */ }
+        await this.save();
+        await this.updateHost();
+        await this.settle();
+        break;
     }
   }
 
@@ -138,12 +180,29 @@ export class Room {
     return this.m.roster.every((r) => this.m.results[r.slot]);
   }
 
-  // End as soon as nothing can change: every slot reported, or nobody connected. Once every human
-  // is done only the AI is left; give the host a moment to report them, then end regardless.
+  // End as soon as nothing can change: every slot reported. Once every human is done only the AI is
+  // left: give the host a moment to report them (or end at once if nobody is connected to do it).
   async settle() {
     const m = this.m;
-    if (this.complete() || this.connected().size === 0) return this.finish();
-    if (m.roster.every((r) => r.ai || m.results[r.slot])) await this.ctx.storage.setAlarm(this.now() + AI_WAIT_MS);
+    if (m.ended) return;
+    if (this.complete()) return this.finish();
+    const humansDone = m.roster.every((r) => r.ai || m.results[r.slot]);
+    if (humansDone) {
+      if (this.connected().size === 0) return this.finish();
+      if (!m.settleAt) { m.settleAt = this.now() + AI_WAIT_MS; await this.save(); }
+    }
+    await this.schedule();
+  }
+
+  // One alarm covers everything still pending: the end of the race, the AI-report wait, and the
+  // reconnect deadline of every player who is away.
+  async schedule() {
+    const m = this.m;
+    if (!m || m.ended) return;
+    let next = m.startAt + RACE_MS + GRACE_MS;
+    if (m.settleAt) next = Math.min(next, m.settleAt);
+    for (const s in m.gone || {}) next = Math.min(next, m.gone[s] + DC_GRACE_MS);
+    await this.ctx.storage.setAlarm(next);
   }
 
   async webSocketClose(ws) {
@@ -151,19 +210,44 @@ export class Room {
     try { ws.serializeAttachment(null); } catch (e) { /* closed sockets may refuse writes */ }
     const m = await this.meta();
     if (!a || !m || m.ended) return;
-    // Leaving without a result (before or during the race) forfeits: last place, and a rejoin
-    // later cannot replace it. Everyone else is told so the leaver's ghost drops out of the race.
+    // Dropped (not a 'leave'): keep the slot for DC_GRACE_MS so the game can reconnect.
     if (!m.results[a.slot]) {
-      m.results[a.slot] = { dc: true, floor: 0 };
-      this.broadcast({ t: 'left', slot: a.slot });
+      m.gone = m.gone || {};
+      m.gone[a.slot] = this.now();
+      this.broadcast({ t: 'away', slot: a.slot });
     }
     await this.save();
     await this.updateHost();
     await this.settle();
   }
 
+  // Players away longer than the grace period now count as having left (last place).
+  async expireAway() {
+    const m = this.m, now = this.now();
+    let changed = false;
+    for (const s in m.gone || {}) {
+      if (now - m.gone[s] < DC_GRACE_MS) continue;
+      delete m.gone[s];
+      if (!m.results[s]) {
+        m.results[s] = { dc: true, floor: 0 };
+        this.broadcast({ t: 'left', slot: +s });
+      }
+      changed = true;
+    }
+    if (changed) await this.save();
+    return changed;
+  }
+
   async alarm() {
-    await this.finish();
+    const m = await this.meta();
+    if (!m || m.ended) return;
+    const now = this.now();
+    if (await this.expireAway()) {
+      await this.settle();
+      if (m.ended) return;
+    }
+    if (now >= m.startAt + RACE_MS + GRACE_MS || (m.settleAt && now >= m.settleAt)) return this.finish();
+    await this.schedule();
   }
 
   async finish() {

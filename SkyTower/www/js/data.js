@@ -143,6 +143,12 @@
     sk('flame', '불꽃정령', 'l', P.l, 'round', 0xff6a1f, 0xffd65c, 'flame', 0xffa329, 0xff8a1f, { em: 0.65 }),
     sk('galaxy', '은하수', 'l', P.l, 'round', 0x241a5e, 0x5a4bd1, 'halo', 0x7df0ff, 0x9c8bff, { em: 0.3, visor: 0x7df0ff }),
     sk('gold', '황금콩', 'l', P.l, 'round', 0xffc533, 0xffe9a3, 'crown', 0xfff0b0, 0xfff0a0, { gloss: 1, em: 0.14 }),
+    sk('panda', '판다', 'r', P.r, 'round', 0xf6f6f2, 0xffffff, 'ears', 0x24242c, 0xdcdcd6, { visor: undefined }),
+    sk('pumpkin', '호박', 'r', P.r, 'blob', 0xff8a1f, 0xffc27a, 'leaf', 0x3f9e4d, 0xffb05c),
+    sk('astro', '우주비행사', 'e', P.e, 'round', 0xf2f5fa, 0xd5dde8, 'antenna', 0xff5a5a, 0xcfe6ff, { visor: 0x3aa8ff }),
+    sk('shark', '상어', 'e', P.e, 'tall', 0x5f86a8, 0xe9f2f8, 'cat', 0x4b6f8f, 0x9cc3e0),
+    sk('frost', '서리여우', 'l', P.l, 'round', 0xe8f6ff, 0xffffff, 'cat', 0x8fd8ff, 0xbfeaff, { em: 0.35, gloss: 1 }),
+    sk('mecha', '메카콩', 'l', P.l, 'cube', 0x3a4152, 0x9aa6bd, 'antenna2', 0xff3b5c, 0xff8aa0, { visor: 0xff3b5c, gloss: 1, em: 0.1 }),
     sk('nomad', '사막 여행자', 'm', 0, 'round', 0xd9a066, 0xf6dfc0, 'turban', 0xf4f0e6, 0xf2d3a0, { milestone: 50 }),
     sk('yeti', '설산 탐험가', 'm', 0, 'blob', 0xeaf4ff, 0x9fc4ea, 'horns', 0xb3c7dd, 0xd9ecff, { milestone: 100 }),
     sk('golem', '용암 골렘', 'm', 0, 'cube', 0x3a2c30, 0xff7a2e, 'flame', 0xff7a2e, 0xff6a1f, { milestone: 200, em: 0.1, visor: 0xffa329 }),
@@ -163,6 +169,11 @@
     th('marble', '대리석', 3600, 0xf4f1ec, 0xd5d0cc, 0xb79656, [5, 0.3, 0.1, 0.8]),
     th('steel', '강철', 4000, 0x98a8ba, 0x7f90a4, 0x4a5868, [4, 0.3, 0.14, 0.9]),
     th('neon', '네온', 5400, 0x24174a, 0x3a2375, 0x120b2c, [3, 0.6, 0, 0.6], 1),
+    th('sakura', '벚꽃', 2600, 0xffc4d8, 0xffe8f0, 0xb5677f, [2.6, 0.5, 0.35, 0.15]),
+    th('jade', '비취', 3200, 0x3fbf8f, 0x8ee8c4, 0x23705a, [3.6, 0.55, 0.1, 0.7]),
+    th('choco', '초콜릿', 3200, 0x7a4a2e, 0xa8683f, 0x4a2a18, [5.5, 0.6, 0.15, 0.35]),
+    th('basalt', '화산암', 4200, 0x3a3436, 0x5a4a48, 0x1f1a1c, [2, 0.4, 0.6, 0.2], 0.35),
+    th('circuit', '회로', 5000, 0x0f3a3a, 0x14c8a8, 0x08201f, [8, 0.7, 0, 0.6], 0.8),
     th('crystal', '수정', 0, 0xb68bff, 0x7fd8ff, 0x6a48c4, [2.5, 0.75, 0, 1], 0.5, { milestone: 100 }),
     th('gold', '황금', 0, 0xffd257, 0xffe9a3, 0xc08a22, [3, 0.4, 0.12, 1], 0.25, { milestone: 500 }),
     th('void', '공허', 0, 0x120a2e, 0x7a3cff, 0x05020f, [4.5, 0.85, 0.2, 1], 1.4, { milestone: 5000 }),
@@ -218,6 +229,8 @@
     light: A(3, '👻', { fuse: 2.2, grip: 1 }),
     phoenix: A(4, '🔥', { shields: 2, fall: 0.88 }),
     rocket: A(4, '🚀', { airJumps: 2 }),
+    frost: A(4, '🧊', { lava: 0.85, grip: 1, fall: 0.85, beacon: 1.5 }),
+    mecha: A(4, '🤖', { airJumps: 1, shields: 1, boomProof: 1, run: 1.05 }),
     midas: A(4, '👑', { coin: 2, magnet: 3, bonus: 1.5 }),
     nomad: A(5, '🐪', { run: 1.1, grip: 1, boost: 1.6 }),
     yeti: A(5, '🏔️', { grip: 1, airJumps: 1, lava: 0.92 }),
@@ -232,6 +245,7 @@
     bot: 'magnet', frog: 'leap', cat: 'nimble', bunny: 'bouncy', penguin: 'chill', heli: 'sprinter', wizard: 'lucky', party: 'fireproof',
     knight: 'shield', king: 'golden', devil: 'cool', angel: 'glide', ninja: 'double', alien: 'antigrav', ghost: 'light',
     flame: 'phoenix', galaxy: 'rocket', gold: 'midas', nomad: 'nomad', yeti: 'yeti', golem: 'golem', lord: 'lord', warden: 'warden',
+    panda: 'feather', pumpkin: 'bouncy', astro: 'antigrav', shark: 'double', frost: 'frost', mecha: 'mecha',
   };
   S.SKINS.forEach((s) => (s.ab = SKIN_AB[s.id] || null));
   // Abilities that change how a rival moves (economy perks mean nothing to an AI).
@@ -245,14 +259,19 @@
     { top: hex(0x4b5cb8), mid: hex(0xc7a6e8), hor: hex(0xffe3f0), sun: hex(0xfff2f6), fog: hex(0xe6d6f3), hemiS: hex(0xf1e3ff), hemiG: hex(0x8f8aa8), light: [1.0, 0.9, 0.96] },
   ];
 
+  // Timer attack: climb as high as possible in 60 seconds (lava still rises). Coins per floor.
+  S.TA = { dur: 60, coinsPerFloor: 3 };
+
   // AI race: 90 seconds, faster lava ramp, coins for placement (1st..5th).
   S.RACE = { dur: 90, ai: 4, v0: 1.7, vmax: 3.5, tau: 45, rewards: [150, 90, 60, 40, 25] };
 
   // AI race difficulty grows with the player's AI-race wins (and online, with the room's average RP).
   S.aiSkillBand = (level) => {
-    const lo = Math.min(0.75, 0.35 + level * 0.05), hi = Math.min(0.98, 0.6 + level * 0.05);
-    return { lo, hi, aggro: Math.min(0.75, 0.2 + level * 0.05) };
+    const lo = Math.min(0.88, 0.55 + level * 0.04), hi = Math.min(0.995, 0.8 + level * 0.025);
+    return { lo, hi, aggro: Math.min(0.85, 0.35 + level * 0.06) };
   };
+  // Online races are built and dressed like the Volcanic World (floor 200 difficulty) from the start.
+  S.ONLINE_DIFF_BASE = 200;
   S.aiLevelForRp = (rp) => Math.min(8, Math.floor(rp / 300) + 1);
 
   // Elevator: pay to start a solo run higher up.
@@ -286,6 +305,20 @@
     { coins: 300 }, { elev30: 1 }, { coins: 600 }, { revive: 1 },
     { coins: 1000 }, { elev30: 2 }, { coins: 2500, revive: 1 },
   ];
+
+  // Daily missions: three a day (same three for everyone on a given date), scaled to the player's
+  // best floor. kind 'max' = best single result today, 'sum' = adds up over the day.
+  S.MISSION_POOL = [
+    { id: 'climb', kind: 'max', icon: '🏔️', goal: [40, 90, 180], reward: [300, 600, 1200] },
+    { id: 'coins', kind: 'sum', icon: '🪙', goal: [60, 150, 300], reward: [250, 500, 900] },
+    { id: 'pads', kind: 'sum', icon: '🦘', goal: [10, 25, 50], reward: [250, 450, 800] },
+    { id: 'race', kind: 'sum', icon: '🤖', goal: [1, 2, 3], reward: [300, 500, 800] },
+    { id: 'win', kind: 'sum', icon: '🥇', goal: [1, 1, 2], reward: [500, 600, 1000] },
+    { id: 'ta', kind: 'max', icon: '⏱️', goal: [20, 35, 55], reward: [400, 700, 1200] },
+    { id: 'runs', kind: 'sum', icon: '🔁', goal: [3, 5, 8], reward: [200, 350, 600] },
+  ];
+  S.MISSIONS_PER_DAY = 3;
+  S.MISSION_BONUS = { coins: 500, revive: 1 }; // for finishing all three
 
   // Interstitial ads after this many finished games (random each cycle).
   S.AD_EVERY = [7, 10];

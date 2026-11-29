@@ -3,10 +3,19 @@
 // (top 100 best floor, top 100 peak rank points).
 // Players are identified by a random id their device generates (no accounts). Ids never leave
 // the server in leaderboard responses, so nobody can read another player's id and play as them.
-import { sanitizeName, cleanName, nameKey, tierFor, rpDelta, placementRp, TOP_N, MAX_FLOOR, PLACEMENT_GAMES, HOF_FLOOR, HOF_RP, HOF_MAX } from './rules.js';
+import { cleanName, nameKey, isReservedName, tierFor, rpDelta, placementRp, TOP_N, MAX_FLOOR, PLACEMENT_GAMES, HOF_FLOOR, HOF_RP, HOF_MAX } from './rules.js';
 
-const blank = (pid) => ({ pid, name: 'Climber', rp: 0, casualWins: 0, rankedGames: 0, best: 0, peak: 0, nickSet: false, placed: false, placements: [] });
+// Players without a registered name are shown under a placeholder that is unique per device
+// (never the same "Climber" for everyone), and they can't appear on boards or in matches.
+const placeholder = (pid) => {
+  let h = 2166136261; // FNV-1a over the whole id → 6 base-36 characters
+  for (const ch of String(pid)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return 'Climber-' + h.toString(36).toUpperCase().padStart(6, '0').slice(-6);
+};
+const blank = (pid) => ({ pid, name: placeholder(pid), rp: 0, casualWins: 0, rankedGames: 0, best: 0, peak: 0, ta: 0, nickSet: false, placed: false, placements: [] });
 const validPid = (pid) => typeof pid === 'string' && pid.length >= 8 && pid.length <= 64;
+const BOARDS = ['floor', 'rp', 'ta']; // best floor, peak rank points, timer attack (floors in 60 s)
+const MAX_TA = 2000;
 
 export class Ledger {
   constructor(ctx, env) {
@@ -28,6 +37,7 @@ export class Ledger {
 
   async fetch(req) {
     const url = new URL(req.url);
+    await this.migrateNames();
     if (url.pathname === '/get') {
       return Response.json(this.view(await this.get(String(url.searchParams.get('pid') || ''))));
     }
@@ -64,7 +74,8 @@ export class Ledger {
   // device that registers it; changing name frees the old one.
   async nick(body) {
     const name = cleanName(body.name);
-    if (!validPid(body.pid) || !name) return { ok: false, code: 'invalid' };
+    if (!validPid(body.pid) || !name || !nameKey(name)) return { ok: false, code: 'invalid' };
+    if (isReservedName(name)) return { ok: false, code: 'reserved' };
     const key = 'n:' + nameKey(name);
     const owner = await this.ctx.storage.get(key);
     if (owner && owner !== body.pid) return { ok: false, code: 'taken' };
@@ -80,22 +91,40 @@ export class Ledger {
     return { ok: true, name };
   }
 
-  // Older clients send their name with results instead of registering it. Accept it only while it
-  // is free; a registered player's name only changes through nick().
-  async adopt(p, raw) {
-    if (p.nickSet) return;
-    const name = sanitizeName(raw);
-    const key = 'n:' + nameKey(name);
-    const owner = await this.ctx.storage.get(key);
-    if (owner && owner !== p.pid) return;
-    if (name === 'Climber') { p.name = name; return; }
-    await this.ctx.storage.put(key, p.pid);
-    p.name = name;
-    p.nickSet = true;
+  // Names only ever come from the registry (nick()). Whatever name a client sends along with
+  // results is ignored; an unregistered player keeps their unique placeholder.
+  async adopt(p) {
+    if (!p.nickSet) p.name = placeholder(p.pid);
+  }
+
+  // One-time repair of the name registry for data written by older versions: rebuild every claim
+  // with the current look-alike rules, so no two players keep names that look the same. On a clash
+  // the most active player keeps the name; the others get a placeholder and are asked for a new one.
+  async migrateNames() {
+    if (this.namesOk || (await this.ctx.storage.get('migr:names2'))) { this.namesOk = true; return; }
+    const players = [...(await this.ctx.storage.list({ prefix: 'p:' })).values()];
+    for (const k of (await this.ctx.storage.list({ prefix: 'n:' })).keys()) await this.ctx.storage.delete(k);
+    const activity = (p) => (p.rankedGames || 0) * 3 + (p.casualWins || 0) * 2 + (p.best || 0) / 50;
+    players.sort((a, b) => activity(b) - activity(a) || (a.pid < b.pid ? -1 : 1));
+    const taken = new Set();
+    for (const p of players) {
+      const key = p.nickSet && p.name && !isReservedName(p.name) ? nameKey(p.name) : '';
+      if (key && !taken.has(key)) {
+        taken.add(key);
+        await this.ctx.storage.put('n:' + key, p.pid);
+      } else {
+        p.nickSet = false;
+        p.name = placeholder(p.pid);
+      }
+      await this.ctx.storage.put('p:' + p.pid, p);
+      await this.renameOnBoards(p);
+    }
+    await this.ctx.storage.put('migr:names2', Date.now());
+    this.namesOk = true;
   }
 
   async renameOnBoards(p) {
-    for (const type of ['floor', 'rp']) {
+    for (const type of BOARDS) {
       const list = (await this.ctx.storage.get('top:' + type)) || [];
       const e = list.find((x) => x.pid === p.pid);
       if (e && e.name !== p.name) {
@@ -149,22 +178,29 @@ export class Ledger {
     return out;
   }
 
-  // { pid, name, best } from a finished solo run. Keeps the higher best.
+  // { pid, best?, ta? } from finished solo / timer-attack runs. Keeps the higher values. Only
+  // players with a registered name appear on boards (so every name there is unique).
   async score(body) {
-    const best = Math.floor(Number(body.best));
-    if (!validPid(body.pid) || !Number.isFinite(best) || best < 0 || best > MAX_FLOOR) return { ok: false };
+    const num = (v, max) => {
+      if (v === undefined || v === null) return null;
+      const n = Math.floor(Number(v));
+      return Number.isFinite(n) && n >= 0 && n <= max ? n : NaN;
+    };
+    const best = num(body.best, MAX_FLOOR), ta = num(body.ta, MAX_TA);
+    if (!validPid(body.pid) || Number.isNaN(best) || Number.isNaN(ta) || (best === null && ta === null)) return { ok: false };
     const p = await this.get(body.pid);
-    const before = p.name;
-    await this.adopt(p, body.name);
-    const improved = best > p.best;
+    if (!p.nickSet) return { ok: false, code: 'nick' };
+    const improved = best !== null && best > p.best;
+    const taUp = ta !== null && ta > (p.ta || 0);
     if (improved) p.best = best;
-    await this.ctx.storage.put('p:' + p.pid, p);
+    if (taUp) p.ta = ta;
+    if (improved || taUp) await this.ctx.storage.put('p:' + p.pid, p);
     if (improved) {
       await this.board('floor', p, p.best);
       await this.fame(p);
     }
-    if (p.name !== before) await this.renameOnBoards(p);
-    return { ok: true, best: p.best, name: p.name };
+    if (taUp) await this.board('ta', p, p.ta);
+    return { ok: true, best: p.best, ta: p.ta || 0, name: p.name };
   }
 
   // Hall of fame: in for good once the best solo run reaches HOF_FLOOR or ranked peak reaches
@@ -215,8 +251,7 @@ export class Ledger {
       if ((await this.ctx.storage.get(key)) === pid) await this.ctx.storage.delete(key);
     }
     const p = { pid };
-    await this.board('floor', p, 0);
-    await this.board('rp', p, 0);
+    for (const b of BOARDS) await this.board(b, p, 0);
     const hof = await this.hallOfFame();
     const i = hof.findIndex((e) => e.pid === pid);
     if (i >= 0) { hof.splice(i, 1); await this.ctx.storage.put('hof', hof); }
@@ -239,10 +274,25 @@ export class Ledger {
       for (const [k, v] of await this.ctx.storage.list()) all[k] = v;
       return { ok: true, at: Date.now(), data: all };
     }
+    if (op === 'dedupe') {
+      // Re-run the name repair (normally runs once by itself after this update).
+      await this.ctx.storage.delete('migr:names2');
+      this.namesOk = false;
+      await this.migrateNames();
+      return { ok: true };
+    }
+    if (op === 'names') {
+      // Every registered name with its owner's records — to check for problems at a glance.
+      const out = [];
+      for (const p of (await this.ctx.storage.list({ prefix: 'p:' })).values()) {
+        out.push({ name: p.name, registered: !!p.nickSet, best: p.best || 0, ta: p.ta || 0, rp: p.rp || 0 });
+      }
+      return { ok: true, players: out.sort((a, b) => (a.name < b.name ? -1 : 1)) };
+    }
     if (op === 'reset') {
       // what: 'floor' | 'rp' (new ranked season: everyone back to placement) | 'hof'
       const what = body.what;
-      if (what === 'floor') await this.ctx.storage.put('top:floor', []);
+      if (what === 'floor' || what === 'ta') await this.ctx.storage.put('top:' + what, []);
       else if (what === 'hof') await this.ctx.storage.put('hof', []);
       else if (what === 'rp') {
         let n = 0;
@@ -263,21 +313,23 @@ export class Ledger {
     if (op === 'player') {
       // body.set: any of rp, peak, best, casualWins, rankedGames, placed
       const s = body.set;
-      for (const k of ['rp', 'peak', 'best', 'casualWins', 'rankedGames']) {
+      for (const k of ['rp', 'peak', 'best', 'ta', 'casualWins', 'rankedGames']) {
         if (s[k] !== undefined && Number.isFinite(+s[k]) && +s[k] >= 0) p[k] = Math.floor(+s[k]);
       }
       if (s.placed !== undefined) p.placed = !!s.placed;
       if (s.rp !== undefined && s.peak === undefined) p.peak = Math.max(p.peak, p.rp);
       await this.ctx.storage.put('p:' + pid, p);
-      await this.board('floor', p, p.best);
-      await this.board('rp', p, p.placed ? p.peak : 0);
-      await this.fame(p);
+      if (p.nickSet) {
+        await this.board('floor', p, p.best);
+        await this.board('rp', p, p.placed ? p.peak : 0);
+        await this.board('ta', p, p.ta || 0);
+        await this.fame(p);
+      }
       return { ok: true, player: this.view(p) };
     }
     if (op === 'remove') {
       // Off every board and out of the hall of fame; with reset:true their records are zeroed too.
-      await this.board('floor', p, 0);
-      await this.board('rp', p, 0);
+      for (const b of BOARDS) await this.board(b, p, 0);
       const hof = await this.hallOfFame();
       const i = hof.findIndex((e) => e.pid === pid);
       if (i >= 0) { hof.splice(i, 1); await this.ctx.storage.put('hof', hof); }
@@ -322,14 +374,14 @@ export class Ledger {
         me: { best: p.best, peak: p.peak, in: hof.some((e) => e.pid === pid) },
       };
     }
-    const t = type === 'rp' ? 'rp' : 'floor';
+    const t = BOARDS.includes(type) ? type : 'floor';
     const list = (await this.ctx.storage.get('top:' + t)) || [];
     const p = validPid(pid) ? await this.get(pid) : blank('');
     const idx = list.findIndex((e) => e.pid === pid);
     return {
       type: t,
       top: list.map((e) => ({ name: e.name, v: e.v, me: e.pid === pid })),
-      me: { v: t === 'rp' ? p.peak : p.best, rank: idx >= 0 ? idx + 1 : null },
+      me: { v: t === 'rp' ? p.peak : t === 'ta' ? p.ta || 0 : p.best, rank: idx >= 0 ? idx + 1 : null },
     };
   }
 }

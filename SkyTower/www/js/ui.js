@@ -52,11 +52,13 @@
       $('btnElevClose').onclick = () => this.closeElevator();
       $('btnNickSave').onclick = () => this.submitNick($('sNick'), $('sNickMsg'), $('btnNickSave'), false);
       $('btnNpOk').onclick = () => this.submitNick($('npInput'), $('npMsg'), $('btnNpOk'), true);
+      $('btnNpLater').onclick = () => { this.overlay('nickPick', false); G.nickDone(); };
       $('npInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnNpOk').click(); });
       $('sNick').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnNickSave').click(); });
       $('btnDaily').onclick = () => this.openDaily();
       $('btnDailyClose').onclick = () => this.overlay('daily', false);
       $('btnDailyClaim').onclick = () => G.claimDaily();
+      $('btnDailyAd').onclick = () => G.doubleDaily();
       $('btnRank').onclick = () => this.openRanking('floor');
       $('btnRankClose').onclick = () => this.overlay('ranking', false);
       for (const b of $('rankTabs').children) b.onclick = () => this.openRanking(b.dataset.type);
@@ -70,12 +72,18 @@
       $('btnShop').onclick = () => this.openColl('shop');
       $('btnSettings').onclick = () => this.openSettings();
       $('btnPause').onclick = () => G.pause();
+      $('btnLeave').onclick = () => this.overlay('leave', true);
+      $('btnLeaveNo').onclick = () => this.overlay('leave', false);
+      $('btnLeaveYes').onclick = () => { this.overlay('leave', false); G.leaveOnline(); };
       $('btnResume').onclick = () => G.resumeWithCountdown();
       $('btnRestart').onclick = () => G.restart();
       $('btnPauseSettings').onclick = () => this.openSettings();
       $('btnQuit').onclick = () => G.toMenu(true);
       // Leaving a result screen is where the occasional between-games ad may play.
-      $('btnAgain').onclick = () => G.afterGame(() => G.startRun());
+      $('btnAgain').onclick = () => G.afterGame(() => (G.mode === 'ta' ? G.startTA() : G.startRun()));
+      $('btnTA').onclick = () => G.startTA();
+      $('btnMissions').onclick = () => this.openMissions();
+      $('btnMissionsClose').onclick = () => this.overlay('missions', false);
       $('btnOverMenu').onclick = () => G.afterGame(() => G.toMenu(false));
       $('btnRaceAgain').onclick = () => G.afterGame(() => G.again());
       $('btnRaceMenu').onclick = () => G.afterGame(() => G.toMenu(false));
@@ -142,8 +150,9 @@
     // First run (or after someone else took the name): nobody plays online without a unique name.
     showNickPick(msgKey) {
       const d = S.Save.data;
-      $('npInput').value = d.nickChosen ? d.nick : '';
-      $('npInput').placeholder = d.nick;
+      $('npInput').value = d.nickChosen && d.nickOk ? d.nick : '';
+      $('npInput').placeholder = '';
+      $('btnNpLater').classList.add('hidden');
       this.nickMsg($('npMsg'), msgKey || '', msgKey ? 'bad' : '');
       this.overlay('nickPick', true);
     }
@@ -154,14 +163,17 @@
       this.nickMsg(msg, 'nick.checking');
       const res = await this.G.setNick(input.value);
       btn.disabled = false;
-      const bad = { empty: 'nick.empty', taken: 'nick.taken', invalid: 'nick.invalid' }[res];
-      if (bad) {
-        this.nickMsg(msg, bad, 'bad');
-        input.focus();
+      if (res !== 'ok') {
+        const key = { empty: 'nick.empty', taken: 'nick.taken', invalid: 'nick.invalid', reserved: 'nick.reserved', outdated: 'nick.outdated' }[res] || 'nick.offline';
+        this.nickMsg(msg, key, 'bad');
+        // Can't check names without the server: the first-run screen may be skipped for now
+        // (a name is asked for again before any online play).
+        if (first && (res === 'offline' || res === 'outdated')) $('btnNpLater').classList.remove('hidden');
+        if (res !== 'offline' && res !== 'outdated') input.focus();
         return;
       }
       input.value = S.Save.data.nick;
-      this.nickMsg(msg, res === 'ok' ? 'set.nickSaved' : 'nick.later', res === 'ok' ? 'good' : '');
+      this.nickMsg(msg, 'set.nickSaved', 'good');
       if (first) {
         this.overlay('nickPick', false);
         this.G.nickDone();
@@ -251,6 +263,65 @@
       $('mCoins').textContent = d.coins.toLocaleString();
       $('mVersusSub').textContent = t('menu.versusSub');
       $('dailyBadge').classList.toggle('hidden', !S.dailyInfo(d).can);
+      $('missionBadge').classList.toggle('hidden', !this.G.missionsReady());
+      $('mTASub').textContent = t('ta.sub', { f: S.fl(d.taBest || 0) });
+    }
+
+    // ---- daily missions ----
+    openMissions() {
+      const ms = this.G.missions(), list = $('missionList');
+      list.textContent = '';
+      ms.list.forEach((m, i) => {
+        const def = S.MISSION_POOL.find((x) => x.id === m.id);
+        const row = document.createElement('div');
+        const done = m.prog >= m.goal;
+        row.className = 'mission' + (m.claimed ? ' claimed' : done ? ' ready' : '');
+        const icon = document.createElement('span');
+        icon.className = 'mi-icon';
+        icon.textContent = def.icon;
+        const body = document.createElement('div');
+        body.className = 'mi-body';
+        const name = document.createElement('b');
+        name.textContent = t('ms2.' + m.id, { n: m.goal });
+        const bar = document.createElement('div');
+        bar.className = 'mi-bar';
+        const fill = document.createElement('i');
+        fill.style.width = Math.min(100, (m.prog / m.goal) * 100).toFixed(0) + '%';
+        bar.appendChild(fill);
+        const prog = document.createElement('small');
+        prog.textContent = `${Math.min(m.prog, m.goal)} / ${m.goal}`;
+        body.append(name, bar, prog);
+        const btn = document.createElement('button');
+        btn.className = 'mi-btn';
+        btn.disabled = !done || m.claimed;
+        btn.innerHTML = m.claimed ? '✓' : '<i class="coin"></i> <span></span>';
+        if (!m.claimed) btn.querySelector('span').textContent = m.reward.toLocaleString();
+        btn.onclick = () => this.G.claimMission(i);
+        row.append(icon, body, btn);
+        list.appendChild(row);
+      });
+      const allClaimed = ms.list.every((m) => m.claimed);
+      const bonus = document.createElement('div');
+      bonus.className = 'mission bonus' + (ms.bonus ? ' claimed' : allClaimed ? ' ready' : '');
+      const bi = document.createElement('span');
+      bi.className = 'mi-icon';
+      bi.textContent = '🎉';
+      const bb = document.createElement('div');
+      bb.className = 'mi-body';
+      const bn = document.createElement('b');
+      bn.textContent = t('ms2.bonus');
+      const bs = document.createElement('small');
+      bs.textContent = t('ms2.bonusReward', { c: S.MISSION_BONUS.coins.toLocaleString(), r: S.MISSION_BONUS.revive });
+      bb.append(bn, bs);
+      const bbtn = document.createElement('button');
+      bbtn.className = 'mi-btn';
+      bbtn.disabled = !allClaimed || ms.bonus;
+      bbtn.textContent = ms.bonus ? '✓' : '🎁';
+      bbtn.onclick = () => this.G.claimMission('bonus');
+      bonus.append(bi, bb, bbtn);
+      list.appendChild(bonus);
+      $('missionReset').textContent = t('ms2.reset');
+      this.overlay('missions', true);
     }
 
     // ---- daily gift ----
@@ -283,6 +354,8 @@
       btn.disabled = !info.can;
       btn.textContent = info.can ? t('daily.claim') : t('daily.claimed');
       $('dailyTickets').textContent = t('daily.have', { e: d.tickets.elev30, r: d.tickets.revive, f: S.ELEV_FREE });
+      // Once today's gift is taken: one more of the same for watching an ad (once a day).
+      $('btnDailyAd').classList.toggle('hidden', info.can || d.daily.doubled === S.today());
       this.overlay('daily', true);
     }
 
@@ -302,7 +375,7 @@
       if (res.error) { $('rankStatus').textContent = res.error; return; }
       if (type === 'hof') { this._renderHof(res); return; }
       const d = S.Save.data, list = $('rankList');
-      const score = (e) => (type === 'floor' ? S.fl(e.v) : t('tier.' + S.tierFor(e.v).id) + ' · ' + e.v);
+      const score = (e) => (type === 'rp' ? t('tier.' + S.tierFor(e.v).id) + ' · ' + e.v : S.fl(e.v));
       const row = (el, rank, e) => {
         const r = document.createElement('span');
         r.className = 'r';
@@ -487,8 +560,9 @@
     // ---- HUD ----
     hudReset(mode, abilityId) {
       this.lastHud = {};
-      const race = mode !== 'solo';
+      const race = mode !== 'solo' && mode !== 'ta';
       $('hud').classList.toggle('racing', race);
+      $('hud').classList.toggle('ta', mode === 'ta');
       $('hud').classList.toggle('online', mode === 'casual' || mode === 'ranked'); // no pausing a live match
       this.elevatorButton(false);
       this.elevatorCounter(null);
@@ -651,6 +725,17 @@
       }
     }
 
+    // Timer attack: just the clock (big, turning red for the last 10 seconds).
+    taHud(timeLeft) {
+      const secs = Math.max(0, Math.ceil(timeLeft));
+      const txt = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+      if (this.lastHud.ta === txt) return;
+      this.lastHud.ta = txt;
+      const el = $('rTimer');
+      el.textContent = txt;
+      el.classList.toggle('hurry', secs <= 10);
+    }
+
     raceHud(order, timeLeft) {
       const R = this.race;
       if (!R) return;
@@ -764,8 +849,9 @@
     gameOver(r) {
       $('oFloor').textContent = '0';
       const tag = $('oTag');
-      tag.textContent = r.newBest ? t('over.record') : t('over.tag');
+      tag.textContent = r.newBest ? t('over.record') : r.ta ? t(r.reason === 'time' ? 'ta.timeUp' : 'ta.fell') : t('over.tag');
       tag.classList.toggle('record', r.newBest);
+      $('oMode').textContent = r.ta ? '⏱ ' + t('ta.title') : '';
       $('oPicked').textContent = r.picked;
       $('oBonus').textContent = r.bonus;
       $('oEarned').textContent = r.earned.toLocaleString();

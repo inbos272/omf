@@ -11,6 +11,8 @@
   const SMOOTH_T = 0.09;     // s: how fast a position correction fades out
   const SNAP_DIST = 2.5;     // corrections bigger than this jump instead of sliding
   const PING_EVERY = 2;      // s: clock re-sync during a match
+  const RECONNECT_MS = 12000; // keep trying to rejoin a dropped match this long
+  const AI_STALE_MS = 700;   // no AI update this long → this phone moves that AI itself meanwhile
   const PROTOCOL = 2; // must match server/src/rules.js
   S.NET_PROTOCOL = PROTOCOL;
 
@@ -45,6 +47,10 @@
       this.sendT = 0;
       this.lastG = null;
       this.ffLeft = undefined;
+      clearTimeout(this.reconnectT);
+      this.reconnectUntil = 0;
+      this.reconnects = 0;
+      this.room = this.token = null;
       this.h = null;
       this.leftSlots = new Set();
     }
@@ -90,13 +96,16 @@
       }
     }
 
-    async submitScore(pid, name, best) {
+    // best: solo best floor; ta: timer-attack best (floors in 60 s), optional.
+    async submitScore(pid, name, best, ta) {
       if (!this.configured) return false;
       try {
+        const body = { pid, name, best };
+        if (ta) body.ta = ta;
         const r = await this._timed(this.base() + '/score', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pid, name, best }),
+          body: JSON.stringify(body),
         });
         return !!(r && r.ok);
       } catch (e) {
@@ -135,7 +144,7 @@
         if (r.status === 404) return 'outdated';
         const j = await r.json().catch(() => null);
         if (!j || typeof j.ok !== 'boolean') return 'outdated'; // a server without the registry
-        return j.ok ? 'ok' : j.code === 'taken' ? 'taken' : 'invalid';
+        return j.ok ? 'ok' : j.code === 'taken' ? 'taken' : j.code === 'reserved' ? 'reserved' : 'invalid';
       } catch (e) {
         return 'offline';
       }
@@ -193,24 +202,66 @@
     }
 
     _joinRoom(room, token) {
+      this.room = room;
+      this.token = token;
       const ws = (this.rws = this.socketFactory(this.wsUrl('/room', { id: room, pid: this.me.pid, token })));
       ws.onmessage = (e) => {
+        if (ws !== this.rws) return; // a replaced socket
         let m;
         try { m = JSON.parse(e.data); } catch (err) { return; }
         this._onRoom(m);
       };
       ws.onclose = () => {
-        if (this.phase === 'room' || this.phase === 'joining') {
-          this.phase = 'lost';
-          if (this.h.lost) this.h.lost();
-        }
+        if (ws !== this.rws) return;
+        if (this.phase === 'room' || this.phase === 'joining' || this.phase === 'reconnecting') this._reconnect();
       };
       ws.onerror = () => {};
+    }
+
+    // The connection dropped mid-match (phone hiccup, network switch, screen lock): try to get back
+    // into the same room. The server keeps the slot for 15 s; we try for 12.
+    _reconnect() {
+      if (!this.reconnectUntil) this.reconnectUntil = this.nowFn() + RECONNECT_MS;
+      if (this.nowFn() > this.reconnectUntil || !this.room) {
+        this.phase = 'lost';
+        this.reconnectUntil = 0;
+        if (this.h && this.h.lost) this.h.lost();
+        return;
+      }
+      this.phase = 'reconnecting';
+      this.reconnects = (this.reconnects || 0) + 1;
+      if (this.h && this.h.reconnecting) this.h.reconnecting(true);
+      const delay = Math.min(2000, 250 * this.reconnects);
+      clearTimeout(this.reconnectT);
+      this.reconnectT = setTimeout(() => {
+        if (this.phase !== 'reconnecting') return;
+        this._joinRoom(this.room, this.token);
+      }, delay);
+    }
+
+    // Quit the match on purpose: the server records last place right away.
+    leave() {
+      if (this.rws && (this.phase === 'room' || this.phase === 'joining')) this._send(this.rws, { t: 'leave' });
+      this.phase = 'idle';
+      clearTimeout(this.reconnectT);
+      this.close();
     }
 
     _onRoom(m) {
       switch (m.t) {
         case 'hello':
+          if (this.phase === 'reconnecting' || (m.rejoin && this.seed === m.seed && this.slot === m.you)) {
+            // Back in the same match: keep the running race, just resync the clock and host.
+            this.phase = 'room';
+            this.reconnectUntil = 0;
+            this.reconnects = 0;
+            this.host = m.host;
+            this.rtts = [];
+            for (let i = 0; i < 3; i++) setTimeout(() => this.ping(), i * 150);
+            if (this.h.reconnecting) this.h.reconnecting(false);
+            if (this.h.host) this.h.host(m.host);
+            break;
+          }
           this.slot = m.you;
           this.roster = m.roster;
           this.seed = m.seed;
@@ -251,11 +302,16 @@
           this.leftSlots.add(m.slot);
           if (this.h.left) this.h.left(m.slot);
           break;
+        case 'away':
+        case 'back':
+          if (this.h.away) this.h.away(m.slot, m.t === 'away');
+          break;
         case 'end':
           this.phase = 'ended';
           this.h.end(m);
           break;
         case 'error':
+          if (this.phase === 'reconnecting') { this.phase = 'lost'; if (this.h.lost) this.h.lost(); break; }
           this.phase = 'error';
           this.h.error(m.code);
           break;
@@ -328,7 +384,8 @@
     // Called every frame during an online race: sends my state (and the AI's if I host) at 20 Hz,
     // and moves remote bodies to their interpolated positions.
     update(sim, dt, onRemoteDeath) {
-      if (this.phase !== 'room') return;
+      if (this.phase !== 'room' && this.phase !== 'reconnecting') return;
+      const live = this.phase === 'room'; // while reconnecting: keep drawing, nothing to send
       // Clock: periodic pings, small corrections glide in so the timer and lava never jump.
       this.pingT -= dt;
       if (this.pingT <= 0) { this.pingT = PING_EVERY; this.ping(); }
@@ -342,7 +399,7 @@
       const g = sim.p.grounded;
       const changed = this.lastG !== null && g !== this.lastG && this.sendT < 1 / SEND_HZ - 0.03;
       this.lastG = g;
-      if (this.sendT <= 0 || changed) {
+      if (live && (this.sendT <= 0 || changed)) {
         this.sendT = 1 / SEND_HZ;
         this._send(this.rws, { t: 's', ...Net.pack(sim.p, now) });
         if (this.isHost) {
@@ -353,6 +410,7 @@
       }
       const t = now - this.delay;
       const fade = Math.exp(-dt / SMOOTH_T);
+      if (!this.isHost) this._coverAi(sim, now);
       for (const b of sim.bodies) {
         if (!b.remote) continue;
         if (this.leftSlots.has(b.slot)) {
@@ -393,6 +451,30 @@
         if (s.d && !b.dead) {
           b.dead = true;
           if (onRemoteDeath) onRemoteDeath(b);
+        }
+      }
+    }
+
+    // AI rivals are run by the host. If its updates stop (host app paused, slow network), this
+    // phone keeps each AI climbing with the same bot instead of leaving it frozen; as soon as the
+    // host's updates (or a new host's) arrive again, the AI follows them, smoothly corrected.
+    _coverAi(sim, now) {
+      for (const b of sim.bodies) {
+        const r = this.roster[b.slot];
+        if (b.human || !r || !r.ai || this.leftSlots.has(b.slot)) continue;
+        const buf = this.snaps[b.slot], last = buf && buf.length ? buf[buf.length - 1] : null;
+        const newest = last ? last.ts : 0;
+        const stale = sim.started && (newest ? now - newest > AI_STALE_MS + this.delay : sim.runTime > 2.5);
+        if (b.remote && stale && !b.dead) {
+          b.remote = false;
+          b.localAi = newest || 1;
+          if (!b.bot) b.bot = new S.Bot(r.skill, (this.seed + b.slot) >>> 0, r.aggro);
+          b.grounded = false;
+          b.ground = null;
+        } else if (b.localAi && newest > b.localAi) {
+          b.remote = true;
+          b.localAi = 0;
+          if (b.dead && last && !last.d) b.dead = false; // our stand-in fell; the real one didn't
         }
       }
     }
@@ -461,13 +543,15 @@
     for (const b of sim.bodies) {
       const r = net.roster[b.slot];
       if (b.human || !r || !r.ai) continue;
-      if (net.isHost && b.remote) {
+      if (net.isHost && (b.remote || b.localAi)) {
+        // Now ours for real (a stand-in we were already running just carries on).
+        if (b.remote) { b.grounded = false; b.ground = null; }
         b.remote = false;
-        b.bot = new S.Bot(r.skill, (net.seed + b.slot) >>> 0, r.aggro);
-        b.grounded = false;
-        b.ground = null;
+        b.localAi = 0;
+        if (!b.bot) b.bot = new S.Bot(r.skill, (net.seed + b.slot) >>> 0, r.aggro);
       } else if (!net.isHost && !b.remote) {
         b.remote = true;
+        b.localAi = 0;
       }
     }
   };

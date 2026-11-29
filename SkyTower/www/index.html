@@ -20,6 +20,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="css/game.css">
+<script src="js/gate.js"></script>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -28,6 +29,7 @@
   <!-- MAIN MENU -->
   <section id="menu" class="screen hidden">
     <div class="menu-top">
+      <button id="btnMissions" class="icon-btn emoji-btn" data-i18n-aria="ms2.title">📋<i id="missionBadge" class="badge hidden"></i></button>
       <button id="btnDaily" class="icon-btn emoji-btn" data-i18n-aria="daily.title">🎁<i id="dailyBadge" class="badge hidden"></i></button>
       <button id="btnRank" class="icon-btn emoji-btn" data-i18n-aria="rank.title">🏆</button>
     </div>
@@ -41,8 +43,11 @@
       <div class="chip"><small data-i18n="menu.coins"></small><b><i class="coin"></i><span id="mCoins">0</span></b></div>
     </div>
     <div class="menu-actions">
-      <button id="btnPlay" class="btn btn-play" data-i18n="menu.play"></button>
-      <button id="btnVersus" class="btn btn-race"><span class="race-main"><svg viewBox="0 0 24 24"><path d="M5 3h2v18H5zm3 1h11l-2.5 4L19 12H8z"/></svg><span data-i18n="menu.versus"></span></span><small id="mVersusSub"></small></button>
+      <button id="btnPlay" class="btn btn-play"><span data-i18n="menu.play"></span><i class="play-shine"></i></button>
+      <div class="menu-duo">
+        <button id="btnTA" class="btn btn-race btn-ta"><span class="race-main"><svg viewBox="0 0 24 24"><path d="M9 1.5h6v2.2H9z"/><path d="M12 5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zm0 2.4a6.1 6.1 0 1 1 0 12.2 6.1 6.1 0 0 1 0-12.2zm-1.2 1.8v4.9l3.9 2.3 1.2-2-2.7-1.6V9.2z"/></svg><span data-i18n="ta.title"></span></span><small id="mTASub"></small></button>
+        <button id="btnVersus" class="btn btn-race"><span class="race-main"><svg viewBox="0 0 24 24"><path d="M5 3h2v18H5zm3 1h11l-2.5 4L19 12H8z"/></svg><span data-i18n="menu.versus"></span></span><small id="mVersusSub"></small></button>
+      </div>
       <div class="menu-row">
         <button id="btnCustom" class="btn btn-sub"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c.6-5 4-7.4 8-7.4s7.4 2.4 8 7.4z"/></svg><span data-i18n="menu.char"></span></button>
         <button id="btnShop" class="btn btn-sub"><svg viewBox="0 0 24 24"><path d="M5 9h14l-1.2 11.2H6.2zM8.5 9V7a3.5 3.5 0 0 1 7 0v2h-2V7a1.5 1.5 0 0 0-3 0v2z"/></svg><span data-i18n="menu.shop"></span></button>
@@ -65,6 +70,7 @@
     <div class="ctl" id="ctlJump"><div id="jumpBtn"><svg viewBox="0 0 24 24"><path d="M12 4l8 9h-5v7H9v-7H4z"/></svg></div></div>
     <div class="hud-top">
       <button id="btnPause" class="icon-btn" data-i18n-aria="hud.pause"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="4.4" height="16" rx="1.4"/><rect x="13.6" y="4" width="4.4" height="16" rx="1.4"/></svg></button>
+      <button id="btnLeave" class="icon-btn" data-i18n-aria="leave.title"><svg viewBox="0 0 24 24"><path d="M10 3h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-9v-2.4h8.6V5.4H10z"/><path d="M9.6 7.2l1.7 1.7-1.9 1.9H16v2.4H9.4l1.9 1.9-1.7 1.7L4.8 12z"/></svg></button>
       <div class="hud-floor"><span id="hFloor">0</span><small data-i18n="unit.floor"></small></div>
       <div class="hud-right">
         <div class="hud-coins"><i class="coin"></i><span id="hCoins">0</span></div>
@@ -105,6 +111,7 @@
   <!-- GAME OVER -->
   <section id="over" class="screen modal hidden">
     <div class="panel narrow over-panel">
+      <div id="oMode" class="over-mode"></div>
       <div id="oTag" class="over-tag"></div>
       <div class="over-floor"><span id="oFloor">0</span><small data-i18n="unit.floor"></small></div>
       <div class="over-compare">
@@ -238,7 +245,18 @@
       <p class="confirm-text" data-i18n="daily.sub"></p>
       <div id="dailyGrid" class="daily-grid"></div>
       <button id="btnDailyClaim" class="btn btn-play" data-i18n="daily.claim"></button>
+      <button id="btnDailyAd" class="btn btn-wide btn-ad hidden"><span>📺</span><span data-i18n="daily.double"></span></button>
       <p class="credit"><span id="dailyTickets"></span></p>
+    </div>
+  </section>
+
+  <!-- DAILY MISSIONS -->
+  <section id="missions" class="screen modal hidden">
+    <div class="panel narrow">
+      <div class="panel-head"><h2>📋 <span data-i18n="ms2.title"></span></h2><button id="btnMissionsClose" class="icon-btn" data-i18n-aria="common.close"><svg viewBox="0 0 24 24"><path d="M6.2 4.2L12 10l5.8-5.8 2 2L14 12l5.8 5.8-2 2L12 14l-5.8 5.8-2-2L10 12 4.2 6.2z"/></svg></button></div>
+      <p class="confirm-text" data-i18n="ms2.sub"></p>
+      <div id="missionList" class="mission-list"></div>
+      <p id="missionReset" class="credit"></p>
     </div>
   </section>
 
@@ -246,11 +264,21 @@
   <section id="ranking" class="screen modal hidden">
     <div class="panel narrow rank-panel">
       <div class="panel-head"><h2>🏆 <span data-i18n="rank.title"></span></h2><button id="btnRankClose" class="icon-btn" data-i18n-aria="common.close"><svg viewBox="0 0 24 24"><path d="M6.2 4.2L12 10l5.8-5.8 2 2L14 12l5.8 5.8-2 2L12 14l-5.8 5.8-2-2L10 12 4.2 6.2z"/></svg></button></div>
-      <div class="tabs" id="rankTabs"><button data-type="floor" data-i18n="rank.floor"></button><button data-type="rp" data-i18n="rank.rp"></button><button data-type="hof" data-i18n="rank.hof"></button></div>
+      <div class="tabs" id="rankTabs"><button data-type="floor" data-i18n="rank.floor"></button><button data-type="ta" data-i18n="rank.ta"></button><button data-type="rp" data-i18n="rank.rp"></button><button data-type="hof" data-i18n="rank.hof"></button></div>
       <p id="hofSub" class="hof-sub hidden"></p>
       <ol id="rankList" class="rank-list"></ol>
       <div id="rankMe" class="rank-me"></div>
       <p id="rankStatus" class="credit"></p>
+    </div>
+  </section>
+
+  <!-- LEAVE AN ONLINE MATCH -->
+  <section id="leave" class="screen modal hidden">
+    <div class="panel narrow">
+      <h2 data-i18n="leave.title"></h2>
+      <p class="confirm-text" data-i18n="leave.text"></p>
+      <button id="btnLeaveYes" class="btn btn-wide btn-danger" data-i18n="leave.yes"></button>
+      <button id="btnLeaveNo" class="btn btn-wide" data-i18n="leave.no"></button>
     </div>
   </section>
 
@@ -273,6 +301,7 @@
       <input id="npInput" class="nick-input" type="text" maxlength="12" autocomplete="off" spellcheck="false" enterkeyhint="done">
       <p id="npMsg" class="nick-msg"></p>
       <button id="btnNpOk" class="btn btn-play" data-i18n="nick.start"></button>
+      <button id="btnNpLater" class="btn btn-wide btn-ghost hidden" data-i18n="nick.laterBtn"></button>
     </div>
   </section>
 
@@ -301,6 +330,20 @@
   <div id="toast"></div>
 
   <div id="fatal" class="hidden"><div><h2 data-i18n="fatal.title"></h2><p data-i18n="fatal.text"></p></div></div>
+</div>
+
+<!-- STUDIO SPLASH (first screen of every launch) -->
+<div id="splash" class="splash">
+  <div class="splash-glow"></div>
+  <div class="splash-flakes" aria-hidden="true"></div>
+  <div class="splash-mark">
+    <div class="splash-logo-wrap"><img class="splash-logo" src="img/polar-dino.png" alt="" width="148" height="148"><i class="splash-shine"></i></div>
+    <p class="splash-name"><span>POLAR DINO</span></p>
+    <p class="splash-ent">ENTERTAINMENT</p>
+    <i class="splash-rule"></i>
+    <p class="splash-tag">Forged in ice · Made for play</p>
+  </div>
+  <p class="splash-tap" data-i18n="splash.tap"></p>
 </div>
 
 <script src="js/config.js"></script>

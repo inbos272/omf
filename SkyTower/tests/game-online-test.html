@@ -42,13 +42,27 @@ async function playOneMatch(label) {
   skew += 8000;                    // past the shared start (join 4 s + countdown 3.6 s)
   await tick(20);
   const racing = G.state === 'play';
+  const volcano = S.ENVS[G.env].id === 'volcano' && G.sim.diffBase === 200;
+  const leaveShown = getComputedStyle(doc.getElementById('btnLeave')).display !== 'none' && getComputedStyle(doc.getElementById('btnPause')).display === 'none';
+  if (label === 'match 3') {
+    // Quit on purpose with the exit button.
+    doc.getElementById('btnLeave').click();
+    const asked = vis('leave');
+    doc.getElementById('btnLeaveYes').click();
+    await flush();
+    const room = [...env.ROOM.inst.values()].pop();
+    const slot = room.m.roster.find((r) => r.pid === 'pid-ui-test-0000').slot;
+    const left = G.state === 'menu' && room.m.results[slot] && room.m.results[slot].dc;
+    log(`${label}: volcano start=${volcano} exit button=${leaveShown} confirm asked=${asked} left → menu, last place=${!!left}`);
+    return volcano && leaveShown && asked && !!left;
+  }
   const room = [...env.ROOM.inst.values()].pop();
   await room.finish();             // the server ends the match
   await flush();
   await tick(5);
   const result = G.state === 'over' && vis('raceOver');
-  log(`${label}: queued=${queued} joined=${joined} racing=${racing} result shown=${result}`);
-  return queued && joined && racing && result;
+  log(`${label}: queued=${queued} joined=${joined} racing=${racing} volcano start=${volcano} exit button=${leaveShown} result shown=${result}`);
+  return queued && joined && racing && volcano && leaveShown && result;
 }
 
 let pass = true;
@@ -66,6 +80,11 @@ try {
   log(`again: state=${again.state} net=${again.phase} matching screen=${again.matching}`);
   pass = again.state === 'matching' && again.phase === 'queue' && again.matching && pass;
   pass = (await playOneMatch('match 2')) && pass;
+  G.toMenu(false);
+  await G.openVersus();
+  await flush();
+  doc.getElementById('vsCasual').click();
+  pass = (await playOneMatch('match 3')) && pass;
 
   // Progress reset erases the server record (profile, name claim, rankings).
   await G.net.submitScore('pid-ui-test-0000', 'Tester', 42);

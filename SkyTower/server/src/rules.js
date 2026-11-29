@@ -9,6 +9,8 @@ export const JOIN_MS = 4000;          // time for matched players to connect to 
 export const COUNTDOWN_MS = 3600;     // same 3-2-1-GO as the AI race
 export const RACE_MS = 90000;
 export const GRACE_MS = 8000;         // late results still accepted
+export const DC_GRACE_MS = 15000;     // a dropped player may reconnect this long before it counts as leaving
+export const HOST_STALL_MS = 2000;    // no AI updates from the host this long → another player runs the AI
 export const RANKED_UNLOCK = 5;       // casual wins needed for ranked
 export const PLACE_RP = [40, 20, 5, -10, -20];
 export const TOP_N = 100;             // leaderboard length
@@ -38,24 +40,48 @@ export function rpDelta(place, rp) {
   return rp + d < 0 ? -rp : d;
 }
 
-// Same curve as the client's S.aiSkillBand, driven by the room's average RP.
+// AI strength. Ranked: one clearly separated band per tier of the room's average rating, so
+// climbing a tier really means facing better rivals. Casual (rp < 0): a strong mixed field.
+export const AI_BANDS = {
+  bronze: [0.6, 0.7, 0.35], silver: [0.72, 0.8, 0.45], gold: [0.82, 0.88, 0.55],
+  platinum: [0.89, 0.93, 0.65], diamond: [0.94, 0.97, 0.75], master: [0.975, 0.995, 0.85],
+  casual: [0.78, 0.92, 0.55],
+};
 export function aiSkillForRp(rp, r) {
-  const level = Math.min(8, Math.floor(rp / 300) + 1);
-  const lo = Math.min(0.75, 0.35 + level * 0.05), hi = Math.min(0.98, 0.6 + level * 0.05);
-  return { skill: lo + (hi - lo) * r, aggro: Math.min(0.75, 0.2 + level * 0.05) };
+  const b = rp < 0 ? AI_BANDS.casual : AI_BANDS[tierFor(rp)];
+  return { skill: b[0] + (b[1] - b[0]) * r, aggro: b[2] };
 }
 
 export function sanitizeName(s) {
   const clean = cleanName(s);
   return clean || 'Climber';
 }
+// Visible characters only: control, format (zero-width spaces, direction marks), private-use and
+// unassigned code points are removed; runs of spaces collapse.
 export function cleanName(s) {
-  return String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 12);
+  return String(s || '')
+    .normalize('NFC')
+    .replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}<>]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 12);
 }
-// Two nicknames clash when they look the same: case, width (ＡＢ vs AB) and spaces are ignored.
+// Letters from other scripts that look identical to Latin ones, and digits that pass for letters.
+const LOOKALIKE = {
+  'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x', 'і': 'i', 'ј': 'j', 'ѕ': 's', 'к': 'k', 'м': 'm', 'т': 't', 'в': 'b', 'н': 'h',
+  'α': 'a', 'ο': 'o', 'ι': 'i', 'ν': 'v', 'κ': 'k', 'ρ': 'p', 'τ': 't', 'χ': 'x', 'υ': 'u', 'ε': 'e', 'μ': 'u',
+  '0': 'o', '1': 'l', '|': 'l',
+};
+// Two nicknames clash when they look the same: case, width (ＡＢ vs AB), spaces, invisible
+// characters and look-alike letters are all ignored.
 export function nameKey(s) {
-  return cleanName(s).normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+  let k = cleanName(s).normalize('NFKC').toLowerCase().replace(/[\s_\-.·]+/g, '');
+  k = Array.from(k, (ch) => LOOKALIKE[ch] || ch).join('');
+  return k;
 }
+// The automatic placeholder names can't be claimed (they are what unnamed players are shown as).
+// (Compared after folding, where 1 → l and 0 → o, so "Climber1234" folds to "climberl234".)
+export const isReservedName = (s) => /^(climber|player)[\dlo]*$/.test(nameKey(s));
 
 // Placement: after PLACEMENT_GAMES ranked games the average finish decides the first tier.
 // Each place is worth [100, 75, 50, 25, 0] points; the average maps to

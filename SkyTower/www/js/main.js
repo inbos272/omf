@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const S = window.SKY;
+  if (S.BLOCKED) return; // opened from a web link: gate.js shows the Google Play notice instead
   const C = S.CFG;
   const t = (k, v) => S.t(k, v);
   const params = new URLSearchParams(location.search);
@@ -91,18 +92,21 @@
   };
 
   // ---------- nickname (unique across players, checked by the server) ----------
-  // → 'ok' | 'taken' | 'invalid' | 'empty' | 'local' (saved, server unreachable: checked later)
+  // → 'ok' | 'taken' | 'invalid' | 'reserved' | 'empty' | 'offline' | 'outdated'
+  // A name is only ever kept once the server has registered it to this device, so no two players
+  // can end up with the same (or a look-alike) name — not even while offline.
   G.setNick = async (raw) => {
     const d = S.Save.data, name = S.cleanNick(raw);
     if (!name) return 'empty';
     if (name === d.nick && d.nickOk) { d.nickChosen = true; S.Save.save(); return 'ok'; }
+    if (!net.configured) return 'offline';
     const res = (await G.forgetServer()) ? await net.claimNick(d.pid, name) : 'offline';
-    if (res === 'taken' || res === 'invalid') return res;
+    if (res !== 'ok') return res;
     d.nick = name;
     d.nickChosen = true;
-    d.nickOk = res === 'ok';
+    d.nickOk = true;
     S.Save.save();
-    return d.nickOk ? 'ok' : 'local';
+    return 'ok';
   };
 
   // After a progress reset the server record must be erased before anything new is sent there.
@@ -122,12 +126,13 @@
   async function ensureNick() {
     if (!(await G.forgetServer())) { ui.toast(t('reset.pending'), 2600); return false; }
     const d = S.Save.data;
-    if (d.nickOk || !net.configured) return true;
-    const res = await net.claimNick(d.pid, d.nick);
-    if (res === 'ok') { d.nickOk = true; S.Save.save(); }
-    if (res !== 'taken') return true; // offline / old server: nothing to check against
+    if (d.nickOk) return true;
+    // A name typed in an older version (never registered): try to register it now.
+    const res = d.nickChosen ? await net.claimNick(d.pid, d.nick) : 'none';
+    if (res === 'ok') { d.nickOk = true; S.Save.save(); return true; }
     ui.overlay('versus', false);
-    ui.showNickPick('nick.takenNow');
+    ui.overlay('matching', false);
+    ui.showNickPick(res === 'taken' ? 'nick.takenNow' : res === 'outdated' ? 'nick.outdated' : 'nick.needed');
     return false;
   }
 
@@ -281,7 +286,44 @@
     ui.banner(t('menu.race'), t('race.goal'), t('race.tip'));
   };
 
-  G.restart = () => (G.mode === 'race' ? G.startRace() : G.startRun());
+  G.restart = () => (G.mode === 'race' ? G.startRace() : G.mode === 'ta' ? G.startTA() : G.startRun());
+
+  // ---------- timer attack ----------
+  // 60 seconds, as high as possible. A solo tower (lava included), 3-2-1 start, no elevator or
+  // revive; the best result goes to its own leaderboard.
+  G.startTA = () => {
+    audio.unlock();
+    const seed = newSeed();
+    sim.reset(seed, S.Save.data.taBest || 0, loadout());
+    scene.resetRun(seed);
+    beginHud('ta');
+    G.state = 'raceIntro';
+    G.countT = 3.6;
+    G.raceT = S.TA.dur;
+    G.lastCount = 0;
+    G.revives = 0;
+    ui.banner(t('ta.title'), t('ta.goal', { s: S.TA.dur }), t('ta.tip'));
+  };
+
+  function finishTA(reason) {
+    const d = S.Save.data;
+    const floor = sim.floor, prev = d.taBest || 0;
+    const picked = sim.coinCount, bonus = floor * S.TA.coinsPerFloor, earned = picked + bonus;
+    sim.started = false;
+    d.coins += earned;
+    const newBest = floor > prev;
+    if (newBest) d.taBest = floor;
+    d.taPlays = (d.taPlays || 0) + 1;
+    S.Save.save();
+    if (newBest) submitBest();
+    G.missionEvent('ta', floor);
+    countGame();
+    G.state = 'over';
+    input.enabled = false;
+    input.reset();
+    ui.gameOver({ floor, prevBest: prev, newBest, picked, bonus, earned, rewards: [], ta: true, reason });
+    if (newBest) { audio.play('reward'); scene.celebrate([1, 0.82, 0.3]); }
+  }
   G.again = () => (online() ? G.startOnline(G.mode) : G.startRace());
 
   // ---------- elevator ----------
@@ -390,6 +432,15 @@
       end: (m) => onlineEnd(m),
       error: (code) => {
         if (G.state !== 'matching') return;
+        if (code === 'nick') {
+          // The server has no registered name for this device (older data, admin repair): pick one.
+          S.Save.data.nickOk = false;
+          S.Save.save();
+          net.cancel();
+          G.toMenu(false);
+          ui.showNickPick('nick.needed');
+          return;
+        }
         ui.matching(mode, 'error', 0, 0);
         if (code === 'locked') ui.toast(t('mt.locked'), 2400);
       },
@@ -397,11 +448,26 @@
         const b = sim.bodies.find((x) => x.slot === slot && !x.human);
         if (b && G.state !== 'over') ui.toast(t('net.left', { name: ui.nameOf(b) }), 1800);
       },
+      away: (slot, away) => {
+        const b = sim.bodies.find((x) => x.slot === slot && !x.human);
+        if (b && away && G.state !== 'over') ui.toast(t('net.away', { name: ui.nameOf(b) }), 1800);
+      },
+      reconnecting: (on) => {
+        if (G.state === 'over' || G.state === 'matching') return;
+        ui.toast(t(on ? 'net.reconnecting' : 'net.reconnected'), on ? 15000 : 1500);
+      },
       lost: () => {
         if (G.state === 'matching') { ui.matching(mode, 'error', 0, 0); return; }
         G.netLost = true;
       },
     });
+  };
+
+  // Quit a running online match on purpose (counts as last place; the others are told at once).
+  G.leaveOnline = () => {
+    if (!online()) return;
+    net.leave();
+    G.toMenu(false);
   };
 
   G.cancelOnline = () => {
@@ -413,9 +479,14 @@
   function onlineHello(msg, lo) {
     ui.matching(G.mode, 'joining', 0, 0);
     const racers = S.onlineRacers(msg, net.slot, net.isHost);
-    sim.reset(msg.seed, 0, Object.assign(lo, { racers, online: true, mySlot: net.slot }));
+    sim.reset(msg.seed, 0, Object.assign(lo, { racers, online: true, mySlot: net.slot, diffBase: S.ONLINE_DIFF_BASE }));
     scene.resetRun(msg.seed);
     beginHud(G.mode);
+    // Online races start in the Volcanic World: its platforms, look and music.
+    const e0 = S.envFor(sim.diffBase);
+    G.env = e0;
+    scene.setEnv(e0, true);
+    audio.setMusicEnv(e0);
     ui.overlay('matching', false);
     ui.raceStart(sim.bodies);
     G.state = 'raceIntro';
@@ -511,7 +582,8 @@
     input.reset();
     audio.duck(true);
     document.getElementById('pFloor').textContent = S.fl(sim.floor);
-    document.getElementById('pBest').textContent = G.mode === 'race' ? S.rankText(G.myRank || 1) : t('pause.best', { v: S.fl(S.Save.data.best) });
+    document.getElementById('pBest').textContent = G.mode === 'race' ? S.rankText(G.myRank || 1)
+      : t('pause.best', { v: S.fl(G.mode === 'ta' ? S.Save.data.taBest || 0 : S.Save.data.best) });
     ui.countdown('');
     ui.overlay('pause', true);
   };
@@ -626,10 +698,91 @@
     ui.refreshMenu();
   };
 
+  // Watch an ad after claiming: today's gift once more (once a day).
+  G.doubleDaily = async () => {
+    const d = S.Save.data, today = S.today();
+    if (d.daily.last !== today || d.daily.doubled === today || G.dailyAdBusy) return;
+    G.dailyAdBusy = true;
+    const ok = await S.Ads.rewarded('daily_double');
+    G.dailyAdBusy = false;
+    if (!ok) { ui.toast(t('ad.fail'), 1800); return; }
+    const r = S.DAILY[(d.daily.streak - 1) % S.DAILY.length];
+    d.daily.doubled = today;
+    if (r.coins) d.coins += r.coins;
+    if (r.elev30) d.tickets.elev30 += r.elev30;
+    if (r.revive) d.tickets.revive += r.revive;
+    S.Save.save();
+    audio.play('reward');
+    scene.celebrate([1, 0.8, 0.3]);
+    ui.openDaily();
+    ui.refreshMenu();
+  };
+
+  // ---------- daily missions ----------
+  // Today's three missions; rolled from the date (so the same for everyone) and the player's level.
+  G.missions = () => {
+    const d = S.Save.data, today = S.today();
+    if (!d.missions || d.missions.day !== today) {
+      let h = 0;
+      for (const ch of today) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const rng = S.mulberry(h || 1);
+      const pool = S.MISSION_POOL.slice();
+      const lvl = d.best >= 300 ? 2 : d.best >= 100 ? 1 : 0;
+      const list = [];
+      for (let i = 0; i < S.MISSIONS_PER_DAY && pool.length; i++) {
+        const m = pool.splice(Math.floor(rng() * pool.length), 1)[0];
+        list.push({ id: m.id, goal: m.goal[lvl], reward: m.reward[lvl], prog: 0, claimed: false });
+      }
+      d.missions = { day: today, list, bonus: false };
+      S.Save.save();
+    }
+    return d.missions;
+  };
+  G.missionsReady = () => {
+    const ms = G.missions();
+    return ms.list.some((m) => m.prog >= m.goal && !m.claimed) || (!ms.bonus && ms.list.every((m) => m.claimed));
+  };
+  // kind: climb | ta (best single result) · coins | pads | race | win | runs (add up)
+  G.missionEvent = (kind, value, quiet) => {
+    const ms = G.missions();
+    for (const m of ms.list) {
+      if (m.id !== kind || m.claimed) continue;
+      const def = S.MISSION_POOL.find((x) => x.id === m.id);
+      const was = m.prog >= m.goal;
+      m.prog = def.kind === 'max' ? Math.max(m.prog, value) : m.prog + value;
+      if (!was && m.prog >= m.goal) {
+        ui.toast(t('ms2.done', { name: t('ms2.' + m.id, { n: m.goal }) }), 2400);
+        audio.play('reward');
+        quiet = false;
+      }
+    }
+    if (!quiet) S.Save.save();
+  };
+  G.claimMission = (i) => {
+    const d = S.Save.data, ms = G.missions();
+    if (i === 'bonus') {
+      if (ms.bonus || !ms.list.every((m) => m.claimed)) return;
+      ms.bonus = true;
+      d.coins += S.MISSION_BONUS.coins;
+      d.tickets.revive += S.MISSION_BONUS.revive;
+    } else {
+      const m = ms.list[i];
+      if (!m || m.claimed || m.prog < m.goal) return;
+      m.claimed = true;
+      d.coins += m.reward;
+    }
+    S.Save.save();
+    audio.play('reward');
+    scene.celebrate([1, 0.82, 0.3]);
+    G.vibrate(30);
+    ui.openMissions();
+    ui.refreshMenu();
+  };
+
   // ---------- rankings ----------
   const submitBest = () => {
     const d = S.Save.data;
-    if (net.configured && d.best > 0 && !d.forgetPending) return net.submitScore(d.pid, d.nick, d.best);
+    if (net.configured && d.nickOk && !d.forgetPending && (d.best > 0 || d.taBest > 0)) return net.submitScore(d.pid, d.nick, d.best, d.taBest || 0);
     return Promise.resolve(false);
   };
   G.loadRanking = async (type) => {
@@ -672,7 +825,9 @@
     if (newBest) d.best = floor;
     S.Save.save();
     if (newBest) submitBest();
+    G.missionEvent('climb', floor, true);
     if (showResult) {
+      G.missionEvent('runs', 1, true);
       countGame();
       ui.gameOver({ floor, prevBest, newBest, picked, bonus, earned, rewards: G.rewards });
     }
@@ -711,6 +866,8 @@
     d.coins += earned;
     d.racePlays++;
     if (rank === 1) d.raceWins++;
+    G.missionEvent('race', 1, true);
+    if (rank === 1) G.missionEvent('win', 1, true);
     S.Save.save();
     countGame();
     G.state = 'over';
@@ -745,8 +902,8 @@
           ui.toast(t('hint.' + a.type), 2600);
         }
         break;
-      case 'coin': if (mine) { audio.play('coin'); G.vibrate(6); } break;
-      case 'pad': if (mine) { audio.play('pad'); G.vibrate(15); } break;
+      case 'coin': if (mine) { audio.play('coin'); G.vibrate(6); G.missionEvent('coins', b || 1, true); } break;
+      case 'pad': if (mine) { audio.play('pad'); G.vibrate(15); G.missionEvent('pads', 1, true); } break;
       case 'speed': if (mine) audio.play('speed'); break;
       case 'crumble': if (mine) audio.play('crumble'); break;
       case 'collapse': audio.play('collapse'); break;
@@ -790,7 +947,7 @@
   }
 
   function onFloor(f) {
-    const e = S.envFor(f);
+    const e = S.envFor(f + (sim.diffBase || 0));
     if (e !== G.env) {
       G.env = e;
       const env = S.ENVS[e];
@@ -799,7 +956,7 @@
       if (!online()) sim.slowT = Math.max(sim.slowT, C.ENV_SLOW_T);
       audio.setMusicEnv(e);
       audio.play('env');
-      ui.banner(env.en, t('env.' + env.id), t('env.sub', { f: env.from }));
+      ui.banner(env.en, t('env.' + env.id), t('env.sub', { f }));
       G.vibrate(60);
     }
     // Every 500 floors the tower gets much harder: say so (as a toast if a world banner is up).
@@ -889,7 +1046,7 @@
     while (acc >= C.DT) {
       sim.step(inp);
       acc -= C.DT;
-      if (G.mode === 'race' && (G.state === 'play' || G.state === 'dying')) G.raceT -= C.DT;
+      if ((G.mode === 'race' || G.mode === 'ta') && (G.state === 'play' || G.state === 'dying')) G.raceT -= C.DT;
       if (G.bot && G.state === 'play') inp = G.bot.update(sim, C.DT);
     }
     if (isOnline && G.state !== 'over') {
@@ -906,6 +1063,7 @@
     }
 
     if (G.mode === 'race' && G.state === 'play' && G.raceT <= 0) finishRace('time');
+    if (G.mode === 'ta' && G.state === 'play' && G.raceT <= 0) finishTA('time');
     if (G.state === 'settling') {
       const over = () => G.raceT <= 0 || !sim.bodies.some((b) => !b.dead);
       if (fastSteps(over, () => { G.raceT -= C.DT; })) finishRace(G.settleReason);
@@ -914,6 +1072,7 @@
       G.dyingT -= dt;
       if (G.dyingT <= 0) {
         if (G.mode === 'race') finishRace('dead');
+        else if (G.mode === 'ta') finishTA('dead');
         else if (online()) {
           G.state = 'waiting';
           ui.toast(t('net.waiting'), 4000);
@@ -956,7 +1115,8 @@
       audio.setDanger(live ? Math.max(0, Math.min(1, 1 - gap / 12)) : 0);
       ui.lava(live ? Math.max(0, Math.min(1, 1 - (gap - 1) / 8)) : 0, sim.slowT > 0 && !sim.dead);
       ui.bestTag(live && G.mode === 'solo' ? scene.bestScreen : null);
-      if (G.mode !== 'solo' && G.state !== 'over') {
+      if (G.mode === 'ta' && G.state !== 'over') ui.taHud(G.raceT);
+      else if (G.mode !== 'solo' && G.state !== 'over') {
         const order = raceOrder();
         ui.raceHud(order, G.raceT);
         ui.raceTags(scene.tagScreens);
@@ -986,7 +1146,8 @@
   window.addEventListener('pagehide', () => S.Save.save());
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
-      if (G.state === 'play') G.pause();
+      if (online() && G.state !== 'over' && G.state !== 'matching' && G.state !== 'menu') ui.overlay('leave', true);
+      else if (G.state === 'play') G.pause();
       else if (G.state === 'paused') G.resumeWithCountdown();
     }
   });
@@ -1002,7 +1163,9 @@
         const open = (id) => !document.getElementById(id).classList.contains('hidden');
         if (S.Ads.busy) return; // an ad is showing: it closes itself
         if (open('nickPick')) return; // a nickname is required before going on
-        if (open('confirm')) ui.overlay('confirm', false);
+        if (open('leave')) ui.overlay('leave', false);
+        else if (online() && G.state !== 'over' && G.state !== 'matching' && G.state !== 'menu') ui.overlay('leave', true);
+        else if (open('confirm')) ui.overlay('confirm', false);
         else if (open('revive')) G.reviveWith(null);
         else if (open('daily')) ui.overlay('daily', false);
         else if (open('ranking')) ui.overlay('ranking', false);
@@ -1029,9 +1192,48 @@
   scene.resetRun(seed0);
   ui.applyLanguage();
   S.Ads.init();
+
+  // Studio splash: first thing on every launch. A tap (needed anyway before phones allow sound)
+  // plays the studio sting and dissolves into the game. Automated runs skip it.
+  (function splash() {
+    const el = document.getElementById('splash');
+    // (?mute&splash shows it silently, for checking)
+    if (params.has('bot') || params.has('nosplash') || (params.has('mute') && !params.has('splash'))) { el.remove(); return; }
+    const flakes = el.querySelector('.splash-flakes');
+    for (let i = 0; i < 26; i++) {
+      const f = document.createElement('i');
+      f.style.left = (Math.random() * 100).toFixed(1) + '%';
+      f.style.animationDuration = (6 + Math.random() * 7).toFixed(1) + 's';
+      f.style.animationDelay = (-Math.random() * 12).toFixed(1) + 's';
+      f.style.setProperty('--dx', ((Math.random() - 0.5) * 80).toFixed(0) + 'px');
+      const s = (1.5 + Math.random() * 2.5).toFixed(1) + 'px';
+      f.style.width = f.style.height = s;
+      flakes.appendChild(f);
+    }
+    let gone = false;
+    const go = async () => {
+      if (gone) return;
+      gone = true;
+      audio.unlock();
+      try { if (audio.ctx && audio.ctx.state !== 'running') await audio.ctx.resume(); } catch (e) { /* no sound */ }
+      audio.play('intro');
+      G.vibrate(20);
+      el.classList.add('leaving');
+      setTimeout(() => {
+        el.remove();
+        if (G.afterSplash) { const f = G.afterSplash; G.afterSplash = null; f(); }
+      }, 950);
+    };
+    el.addEventListener('pointerup', go);
+    window.addEventListener('keydown', go, { once: true });
+  })();
   G.revives = 0;
   if (!save.lang) ui.showLanguagePick();
-  else if (params.get('mode') === 'race') G.startRace(); // home-screen shortcut
+  else if (params.get('mode') === 'race' || params.get('mode') === 'ta') {
+    // Home-screen shortcuts: start once the studio splash has been tapped away.
+    const go = params.get('mode') === 'race' ? G.startRace : G.startTA;
+    if (document.getElementById('splash')) { ui.show('menu'); G.afterSplash = go; } else go();
+  }
   else {
     ui.show('menu');
     afterLanguage(); // nickname if never chosen, then today's gift

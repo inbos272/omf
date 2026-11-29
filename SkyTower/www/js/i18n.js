@@ -201,6 +201,40 @@
   a('step.up', '난이도 급상승! ({n}단계)', 'Difficulty spike! (stage {n})', '難易度急上昇！（第{n}段階）', '难度骤升！（第{n}阶段）', '¡Dificultad disparada! (nivel {n})');
   a('step.sub', '발판이 좁아지고 간격과 용암 속도가 늘어나요', 'Narrower platforms, wider gaps, faster lava', '足場が狭く、間隔が広く、溶岩が速く', '平台更窄、间距更大、熔岩更快', 'Plataformas estrechas, huecos mayores, lava más rápida');
 
+  // ---- timer attack ----
+  a('daily.double', '광고 보고 한 번 더 받기', 'Watch an ad: get it again', '広告を見てもう一度受け取る', '看广告再领一次', 'Mira un anuncio: recíbelo otra vez');
+  a('ta.title','타임 어택', 'TIME ATTACK', 'タイムアタック', '计时挑战', 'CONTRARRELOJ');
+  a('ta.sub', '60초 · 최고 {f}', '60 s · best {f}', '60秒・ベスト{f}', '60秒 · 最佳{f}', '60 s · récord {f}');
+  a('ta.goal', '{s}초 안에 최대한 높이!', 'As high as you can in {s} s!', '{s}秒でできるだけ高く！', '{s}秒内爬得越高越好！', '¡Lo más alto posible en {s} s!');
+  a('ta.tip', '용암도 올라와요 · 층마다 코인 3개', 'Lava still rises · 3 coins per floor', '溶岩も上がる・1階ごとにコイン3枚', '熔岩也会上涨 · 每层3金币', 'La lava sube · 3 monedas por piso');
+  a('ta.timeUp', '시간 종료!', 'Time\'s up!', 'タイムアップ！', '时间到！', '¡Tiempo!');
+  a('ta.fell', '용암에 빠졌어요', 'Caught by the lava', '溶岩に落ちた', '掉进了熔岩', 'Te alcanzó la lava');
+  a('rank.ta', '타임 어택', 'Time attack', 'タイムアタック', '计时挑战', 'Contrarreloj');
+
+  // ---- daily missions ----
+  a('ms2.title', '오늘의 미션', 'Daily missions', '今日のミッション', '每日任务', 'Misiones del día');
+  a('ms2.sub', '매일 새로운 미션 3개! 모두 깨면 보너스까지.', 'Three new missions every day — clear them all for a bonus.', '毎日3つの新ミッション！全部クリアでボーナス。', '每天3个新任务！全部完成还有奖励。', '¡Tres misiones nuevas cada día y un bono por completarlas!');
+  a('ms2.climb', '한 판에 {n}층 오르기', 'Reach floor {n} in one run', '1回で{n}階に到達', '单局到达{n}层', 'Llega al piso {n} en una partida');
+  a('ms2.coins', '코인 {n}개 줍기', 'Pick up {n} coins', 'コインを{n}枚拾う', '拾取{n}枚金币', 'Recoge {n} monedas');
+  a('ms2.pads', '점프 발판 {n}번 밟기', 'Use {n} bounce pads', 'ジャンプ台を{n}回使う', '踩弹跳板{n}次', 'Usa {n} trampolines');
+  a('ms2.race', 'AI 대전 {n}판 하기', 'Play {n} AI races', 'AI対戦を{n}回', '进行{n}场AI对战', 'Juega {n} carreras IA');
+  a('ms2.win', 'AI 대전 {n}번 우승', 'Win {n} AI races', 'AI対戦で{n}回優勝', '赢得{n}场AI对战', 'Gana {n} carreras IA');
+  a('ms2.ta', '타임 어택 {n}층 이상', 'Time attack: {n}+ floors', 'タイムアタック{n}階以上', '计时挑战{n}层以上', 'Contrarreloj: {n}+ pisos');
+  a('ms2.runs', '플레이 {n}판 끝내기', 'Finish {n} runs', '{n}回プレイする', '完成{n}局', 'Termina {n} partidas');
+  a('ms2.done', '미션 완료! {name}', 'Mission complete! {name}', 'ミッション達成！{name}', '任务完成！{name}', '¡Misión cumplida! {name}');
+  a('ms2.bonus', '모두 완료 보너스', 'All-clear bonus', '全クリアボーナス', '全部完成奖励', 'Bono por completar todo');
+  a('ms2.bonusReward', '코인 {c} + 부활권 {r}장', '{c} coins + {r} revive pass', 'コイン{c}＋復活チケット{r}枚', '金币{c}＋复活券{r}张', '{c} monedas + {r} pase de revivir');
+  a('ms2.reset', '미션은 매일 자정에 바뀌어요', 'Missions change at midnight', 'ミッションは毎日0時に更新', '任务每天零点刷新', 'Las misiones cambian a medianoche');
+
+  a('leave.title','경기에서 나갈까요?', 'Leave the match?', '試合から抜けますか？', '要退出比赛吗？', '¿Salir de la partida?');
+  a('leave.text', '지금 나가면 꼴찌로 기록되고, 이 경기에는 다시 들어올 수 없어요.', 'Leaving now counts as last place, and you can\'t rejoin this match.', '今抜けると最下位になり、この試合には戻れません。', '现在退出将记为最后一名，且无法重新加入本场比赛。', 'Si sales ahora quedarás último y no podrás volver a esta partida.');
+  a('leave.yes', '나가기', 'Leave', '抜ける', '退出', 'Salir');
+  a('leave.no', '계속하기', 'Keep playing', '続ける', '继续比赛', 'Seguir jugando');
+  a('net.reconnecting', '연결이 끊겼어요 · 다시 연결하는 중…', 'Connection lost · reconnecting…', '接続が切れました・再接続中…', '连接中断 · 正在重连…', 'Conexión perdida · reconectando…');
+  a('net.reconnected', '다시 연결됐어요!', 'Reconnected!', '再接続しました！', '已重新连接！', '¡Reconectado!');
+  a('net.away', '{name} 연결 불안정…', '{name} lost connection…', '{name} の接続が不安定…', '{name} 连接不稳定…', '{name} perdió la conexión…');
+  a('splash.tap','화면을 터치하세요', 'TAP TO START', 'タップしてスタート', '点击屏幕开始', 'TOCA PARA EMPEZAR');
+
   // ---- nickname ----
   a('nick.title', '닉네임을 정해 주세요', 'Choose your nickname', 'ニックネームを決めよう', '请设置昵称', 'Elige tu apodo');
   a('nick.sub', '다른 플레이어에게 보이는 이름이에요. 1~12자이고, 다른 사람과 같은 닉네임은 쓸 수 없어요.', 'Other players will see this name. 1–12 characters, and no two players can share one.', '他のプレイヤーに表示される名前です。1〜12文字、他の人と同じ名前は使えません。', '其他玩家会看到这个名字。1–12个字符，不能与他人重复。', 'Los demás jugadores verán este nombre. De 1 a 12 caracteres y no puede repetirse.');
@@ -209,7 +243,12 @@
   a('nick.empty', '닉네임을 입력해 주세요.', 'Please enter a nickname.', 'ニックネームを入力してください。', '请输入昵称。', 'Escribe un apodo.');
   a('nick.taken', '이미 다른 플레이어가 쓰고 있는 닉네임이에요. 다른 닉네임을 선택해 주세요.', 'Another player already has this nickname. Please choose a different one.', 'このニックネームは他のプレイヤーが使っています。別の名前を選んでください。', '该昵称已被其他玩家使用，请换一个。', 'Otro jugador ya usa este apodo. Elige otro.');
   a('nick.invalid', '사용할 수 없는 닉네임이에요.', 'That nickname can\'t be used.', 'そのニックネームは使えません。', '该昵称无法使用。', 'Ese apodo no se puede usar.');
-  a('nick.later', '서버에 연결할 수 없어 우선 저장했어요. 온라인 대전 전에 중복 여부를 확인해요.', 'Saved for now (server unreachable). It will be checked for duplicates before online play.', 'サーバーに接続できないため仮保存しました。オンライン対戦の前に重複を確認します。', '无法连接服务器，已暂存。在线对战前会检查是否重复。', 'Guardado por ahora (sin servidor). Se comprobará antes de jugar en línea.');
+  a('nick.reserved', '그 이름은 쓸 수 없어요. 다른 닉네임을 골라 주세요.', 'That name is reserved. Please choose another.', 'その名前は使えません。別の名前を選んでください。', '该名称已被保留，请换一个。', 'Ese nombre está reservado. Elige otro.');
+  a('nick.offline', '서버에 연결해야 닉네임을 정할 수 있어요. 연결 후 다시 시도해 주세요.', 'A nickname needs the server. Connect and try again.', 'ニックネームの登録にはサーバー接続が必要です。接続して再度お試しください。', '设置昵称需要连接服务器，请联网后重试。', 'Para elegir apodo hace falta conexión. Conéctate y vuelve a intentarlo.');
+  a('nick.outdated', '서버 업데이트가 필요해 지금은 닉네임을 정할 수 없어요.', 'The server needs an update before names can be set.', 'サーバーの更新が必要なため、今は名前を設定できません。', '服务器需要更新，暂时无法设置昵称。', 'El servidor necesita una actualización para fijar nombres.');
+  a('nick.needed', '온라인 대전과 랭킹에는 닉네임이 필요해요. 먼저 정해 주세요.', 'Online play and rankings need a nickname. Please choose one first.', 'オンライン対戦とランキングにはニックネームが必要です。', '在线对战和排行榜需要昵称，请先设置。', 'Para jugar en línea y en rankings necesitas un apodo.');
+  a('nick.laterBtn', '나중에 정하기', 'Later', 'あとで', '稍后设置', 'Más tarde');
+  a('nick.later','서버에 연결할 수 없어 우선 저장했어요. 온라인 대전 전에 중복 여부를 확인해요.', 'Saved for now (server unreachable). It will be checked for duplicates before online play.', 'サーバーに接続できないため仮保存しました。オンライン対戦の前に重複を確認します。', '无法连接服务器，已暂存。在线对战前会检查是否重复。', 'Guardado por ahora (sin servidor). Se comprobará antes de jugar en línea.');
   a('nick.takenNow', '지금 닉네임은 다른 플레이어가 먼저 등록했어요. 새 닉네임을 정해 주세요.', 'Another player registered your nickname first. Please choose a new one.', '今のニックネームは他のプレイヤーが先に登録しました。新しい名前を決めてください。', '你的昵称已被其他玩家抢先注册，请设置新昵称。', 'Otro jugador registró tu apodo antes. Elige uno nuevo.');
 
   // ---- ranked placement ----
@@ -294,7 +333,9 @@
   ab('nomad', ['사막의 발걸음', 'Desert Stride', '砂漠の足取り', '沙漠步伐', 'Paso del desierto'], ['빠른 발, 미끄럼 방지, 긴 질주', 'Faster, no ice slip, longer speed boosts', '俊足・滑り止め・長い加速', '更快、防滑、加速更久', 'Más rápido, sin resbalar, turbo largo']);
   ab('yeti', ['설산의 왕', 'Mountain King', '雪山の王', '雪山之王', 'Rey de la montaña'], ['2단 점프, 미끄럼 방지, 용암 -8%', 'Double jump, ice grip, lava -8%', '2段ジャンプ・滑り止め・溶岩-8%', '二段跳、防滑、熔岩-8%', 'Doble salto, agarre, lava -8%']);
   ab('golem', ['용암 심장', 'Magma Heart', 'マグマの心', '熔岩之心', 'Corazón de magma'], ['보호막, 방폭, 튼튼한 발판', 'Shield, blast-proof, steady step', 'シールド・防爆・頑丈な足場', '护盾、防爆、稳固', 'Escudo, antiexplosión, paso firme']);
-  ab('warden', ['연옥의 등불', 'Purgatory Lantern', '煉獄の灯', '炼狱之灯', 'Farol del purgatorio'], ['보호막 2개, 2단 점프, 용암 -12%, 튼튼한 발판', 'Two shields, double jump, lava -12%, steady step', 'シールド2・2段ジャンプ・溶岩-12%・頑丈な足場', '两层护盾、二段跳、熔岩-12%、稳固', 'Dos escudos, doble salto, lava -12%, paso firme']);
+  ab('frost', ['서리 숨결', 'Frost Breath', '霜の息吹', '霜之吐息', 'Aliento helado'], ['용암 -15%, 미끄럼 방지, 천천히 낙하, 수정 둔화 1.5배', 'Lava -15%, ice grip, slower falls, crystal slowdowns ×1.5', '溶岩-15%・滑り止め・ゆっくり落下・クリスタル1.5倍', '熔岩-15%、防滑、缓降、水晶减速×1.5', 'Lava -15%, agarre, caída lenta, cristales ×1.5']);
+  ab('mecha', ['강화 장갑', 'Armor Plating', '強化装甲', '强化装甲', 'Blindaje'], ['2단 점프, 보호막, 방폭, 이동 +5%', 'Double jump, shield, blast-proof, speed +5%', '2段ジャンプ・シールド・防爆・移動+5%', '二段跳、护盾、防爆、速度+5%', 'Doble salto, escudo, antiexplosión, velocidad +5%']);
+  ab('warden',['연옥의 등불', 'Purgatory Lantern', '煉獄の灯', '炼狱之灯', 'Farol del purgatorio'], ['보호막 2개, 2단 점프, 용암 -12%, 튼튼한 발판', 'Two shields, double jump, lava -12%, steady step', 'シールド2・2段ジャンプ・溶岩-12%・頑丈な足場', '两层护盾、二段跳、熔岩-12%、稳固', 'Dos escudos, doble salto, lava -12%, paso firme']);
   ab('lord',['탑의 지배', 'Tower Rule', '塔の支配', '塔之统治', 'Dominio de la torre'], ['3단 점프, 코인 자석, 용암 -10%', 'Triple jump, magnet, lava -10%', '3段ジャンプ・磁石・溶岩-10%', '三段跳、磁铁、熔岩-10%', 'Triple salto, imán, lava -10%']);
 
   // ---- skins ----
@@ -316,6 +357,9 @@
     ['nomad', '사막 여행자', 'Nomad', '砂漠の旅人', '沙漠旅人', 'Nómada'], ['yeti', '설산 탐험가', 'Yeti', '雪山探検家', '雪山探险家', 'Yeti'],
     ['golem', '용암 골렘', 'Lava Golem', '溶岩ゴーレム', '熔岩魔像', 'Gólem de lava'], ['lord', '탑의 지배자', 'Tower Lord', '塔の支配者', '塔之主宰', 'Señor de la torre'],
     ['warden', '연옥의 파수꾼', 'Purgatory Warden', '煉獄の番人', '炼狱守望者', 'Guardián del purgatorio'],
+    ['panda', '판다', 'Panda', 'パンダ', '熊猫', 'Panda'], ['pumpkin', '호박', 'Pumpkin', 'かぼちゃ', '南瓜', 'Calabaza'],
+    ['astro', '우주비행사', 'Astro', 'アストロ', '宇航员', 'Astro'], ['shark', '상어', 'Sharky', 'サメ', '鲨鱼', 'Tiburón'],
+    ['frost', '서리여우', 'Frost Fox', '霜ギツネ', '霜狐', 'Zorro de escarcha'], ['mecha', '메카콩', 'Mecha', 'メカまめ', '机甲豆', 'Mecha'],
   ]);
   names('theme.', [
     ['classic', '초원', 'Meadow', '草原', '草地', 'Pradera'], ['cloud', '솜구름', 'Cotton Cloud', 'わたぐも', '棉花云', 'Nube'],
@@ -324,6 +368,9 @@
     ['steel', '강철', 'Steel', '鋼鉄', '钢铁', 'Acero'], ['neon', '네온', 'Neon', 'ネオン', '霓虹', 'Neón'],
     ['crystal', '수정', 'Crystal', 'クリスタル', '水晶', 'Cristal'], ['gold', '황금', 'Gold', '黄金', '黄金', 'Oro'],
     ['void', '공허', 'Void', '虚空', '虚空', 'Vacío'],
+    ['sakura', '벚꽃', 'Sakura', '桜', '樱花', 'Sakura'], ['jade', '비취', 'Jade', '翡翠', '翡翠', 'Jade'],
+    ['choco', '초콜릿', 'Chocolate', 'チョコ', '巧克力', 'Chocolate'], ['basalt', '화산암', 'Basalt', '玄武岩', '玄武岩', 'Basalto'],
+    ['circuit', '회로', 'Circuit', '回路', '电路', 'Circuito'],
   ]);
 
   // ---- API ----

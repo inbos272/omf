@@ -37,6 +37,12 @@ export class Matchmaker {
       return;
     }
     const profile = await this.profile(info.pid);
+    // Only registered (unique) names play online; the game then asks the player to pick one.
+    if (!profile.nickSet) {
+      send(ws, { t: 'error', code: 'nick' });
+      ws.close(4005, 'nickname required');
+      return;
+    }
     if (info.mode === 'ranked' && profile.casualWins < RANKED_UNLOCK) {
       send(ws, { t: 'error', code: 'locked', casualWins: profile.casualWins });
       ws.close(4003, 'ranked locked');
@@ -49,7 +55,7 @@ export class Matchmaker {
     }
     // The registered nickname wins over whatever the client sent, so names stay unique in races.
     // Players still in placement are paired (and get AI) as if they were mid-Silver.
-    const name = profile.nickSet ? profile.name : info.name;
+    const name = profile.name;
     ws.serializeAttachment({ ...info, name, rp: profile.placed ? profile.rp : PLACEMENT_RP, joined: this.now() });
     await this.tick();
   }

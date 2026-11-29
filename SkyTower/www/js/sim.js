@@ -125,6 +125,7 @@
       this.started = false;
       this.race = !!opts.racers;
       this.online = !!opts.online;
+      this.diffBase = opts.diffBase || 0; // online races are built like floor 200+ (volcano level)
       this.startFloor = 0;
       this.lavaY = C.LAVA_START;
       this.lavaV = 0;
@@ -252,18 +253,18 @@
       this.coins.push(c);
     }
 
-    _pickType(f, d) {
+    // f: floor as far as hazards are concerned (online races start at volcano level); k: 500-floor step.
+    _pickType(f, d, k) {
       if (FIRST_FLOOR[f] !== undefined) return FIRST_FLOOR[f];
       if (this.combo.length) return this.combo.shift();
       this.comboCool--;
-      const k = Math.min(S.stepOf(f), 10);
-      if (f > 35 && this.comboCool <= 0 && this.rng() < 0.12 + d * 0.3 + 0.06 * k) {
+      if (f > 35 && this.comboCool <= 0 && this.rng() < 0.12 + d * 0.3 + 0.09 * k) {
         this.combo = COMBOS[Math.floor(this.rng() * COMBOS.length)].slice();
-        this.comboCool = Math.max(3, Math.round(lerp(14, 6, d)) - k);
+        this.comboCool = Math.max(2, Math.round(lerp(14, 6, d)) - 2 * k);
         return this.combo.shift();
       }
-      const opts = [[T.NORMAL, lerp(100, 30, d) * Math.max(0.35, 1 - 0.13 * k)]];
-      const hazOk = this.hazardRun < (d > 0.85 ? 3 : d > 0.45 ? 2 : 1) + Math.min(2, k);
+      const opts = [[T.NORMAL, lerp(100, 30, d) * Math.max(0.22, 1 - 0.2 * k)]];
+      const hazOk = this.hazardRun < (d > 0.85 ? 3 : d > 0.45 ? 2 : 1) + Math.min(3, k);
       if (f >= 6) opts.push([T.JUMP, 8 + 6 * d]);
       if (f >= 19) opts.push([T.SPEED, 7 + 8 * d]);
       if (hazOk && f >= 8) opts.push([T.ICE, 8 + 22 * d]);
@@ -282,7 +283,8 @@
     _generateFloor() {
       const a = this.last;
       const f = ++this.genFloor;
-      const d = S.difficulty(f);
+      const fe = f + this.diffBase; // effective floor for difficulty (0 solo, 200 online)
+      const d = S.difficulty(fe);
       const op = f <= OPEN_LEN ? this.opening : 'classic';
       const special = f % 10 === 0 || MILESTONE_FLOOR[f];
 
@@ -290,14 +292,14 @@
       // Every 500 floors: taller steps, narrower platforms, wider gaps, more hazards. Gaps stay
       // within the measured jump reach, so every floor is still always climbable.
       const k = Math.min(S.stepOf(f), 10);
-      let dy = lerp(2.15, 3.0, d) + this._r(-0.2, 0.2) + 0.09 * k;
+      let dy = lerp(2.15, 3.0, d) + this._r(-0.2, 0.2) + 0.13 * k;
       if (op === 'stairs') dy = this._r(1.9, 2.15);
       else if (op === 'spiral') dy = this._r(2.2, 2.5);
       if (prevHazard) dy = Math.min(dy, 2.7);
       dy = Math.min(dy, C.MAX_DY);
 
-      let hw = lerp(2.7, 1.4, d) * this._r(0.9, 1.15) * Math.max(0.7, 1 - 0.07 * k);
-      let type = special ? T.NORMAL : this._pickType(f, d);
+      let hw = lerp(2.7, 1.4, d) * this._r(0.9, 1.15) * Math.max(0.6, 1 - 0.11 * k);
+      let type = special ? T.NORMAL : this._pickType(fe, d, k);
       if (op === 'pads' && (f === 2 || f === 7)) type = T.JUMP;
       if (special) hw = Math.max(hw, 2.6);
       if (type === T.JUMP) hw = Math.max(hw, 1.6);
@@ -308,7 +310,7 @@
       let maxGap = S.reachFor(dy) * C.REACH_MARGIN;
       if (a.type === T.ICE) maxGap *= 0.82;
       if (prevHazard) maxGap *= 0.8;
-      let gk = this._r(Math.min(0.8, lerp(-0.45, 0.18, d) + 0.1 * k), Math.min(1, lerp(0.38, 0.95, d) + 0.03 * k));
+      let gk = this._r(Math.min(0.85, lerp(-0.45, 0.18, d) + 0.15 * k), Math.min(1, lerp(0.38, 0.95, d) + 0.05 * k));
       if (op === 'stairs') gk = this._r(-0.45, -0.2);
       else if (op === 'spiral') gk = this._r(0.15, 0.45);
       else if (op === 'zigzag') gk = this._r(0.25, 0.6);
@@ -546,7 +548,7 @@
         let v = (v0 + (vmax - v0) * (1 - Math.exp(-this.runTime / tau))) * this.lavaMul;
         if (this.runTime < 3) v *= 0.5;
         // Solo: the lava speeds up by 15% for every 500 floors climbed.
-        if (!this.race) v *= 1 + 0.15 * Math.min(S.stepOf(this.p.floor), 10);
+        if (!this.race) v *= Math.min(1.8, 1 + 0.2 * S.stepOf(this.p.floor));
         // Rubber band against the human's climb (or the leader once the human is out).
         let ref = this.p.maxY;
         if (this.p.dead) for (const b of this.bodies) if (!b.dead && b.maxY > ref) ref = b.maxY;

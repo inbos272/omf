@@ -10,6 +10,8 @@
     nickChosen: false, nickOk: false, // picked by the player / confirmed unique by the server
     placed: false, placeN: 0,         // ranked placement matches
     forgetPending: false,             // a progress reset still has to erase the server record
+    taBest: 0, taPlays: 0,            // timer attack
+    missions: null,                   // today's daily missions (main.js G.missions)
     skins: ['default'], themes: ['classic'], skin: 'default', theme: 'classic',
     claimed: [], seen: {},
     daily: { last: '', streak: 0 }, tickets: { elev30: 0, revive: 0 },
@@ -93,7 +95,7 @@
       // wins, rankings, hall of fame, the name's claim) is erased on the server too: the game asks
       // the server to forget this device (forgetPending, retried until it succeeds).
       // The daily calendar stays, so a reset can't be used to claim today's gift twice.
-      for (const k of ['settings', 'lang', 'nick', 'pid', 'daily', 'adEvery', 'nickChosen']) this.data[k] = old[k];
+      for (const k of ['settings', 'lang', 'nick', 'pid', 'daily', 'missions', 'adEvery', 'nickChosen']) this.data[k] = old[k];
       this.data.nickOk = false;    // the name is released with the record; claimed again later
       this.data.forgetPending = true;
       this.save();

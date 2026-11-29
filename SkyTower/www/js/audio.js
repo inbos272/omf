@@ -7,7 +7,7 @@
     jump: 'jump', land: 'land', coin: 'coin', crumble: 'collapse', collapse: 'collapse', warn: 'warn', over: 'over',
     boom: 'fx', pad: 'fx', speed: 'fx', beacon: 'fx', ui: 'fx', reward: 'fx', env: 'fx', fuse: 'fx', buy: 'fx',
     airjump: 'jump', bump: 'fx', stomp: 'fx', shield: 'fx', count: 'fx', go: 'fx', overtake: 'fx',
-    elevHum: 'fx', ding: 'fx',
+    elevHum: 'fx', ding: 'fx', intro: 'fx',
   };
 
   class Sound {
@@ -188,6 +188,18 @@
           this._tone(cat, 'sine', 110, 440, 3.4, 0.16, 0, 0.4);
           this._noise(cat, 3.2, 0.12, 400, 5000, 0, 1.5);
           break;
+        case 'intro': {
+          // Studio sting: a slow glassy swell, an ice-bell arpeggio (E major add9), a soft sparkle tail.
+          this._tone(cat, 'sine', 82.4, 82.4, 2.6, 0.22, 0, 0.5);
+          this._tone(cat, 'sine', 164.8, 165.6, 2.4, 0.12, 0, 0.6);
+          this._tone(cat, 'triangle', 329.6, 330.4, 2.2, 0.06, 0.05, 0.7);
+          [659.3, 987.8, 1318.5, 1480, 1975.5].forEach((f, i) => {
+            this._tone(cat, 'sine', f, f, 1.6 - i * 0.15, 0.16 - i * 0.02, 0.35 + i * 0.11, 0.004);
+            this._tone(cat, 'sine', f * 2.01, f * 2.01, 0.6, 0.03, 0.35 + i * 0.11, 0.004);
+          });
+          this._noise(cat, 1.4, 0.05, 9000, 3000, 0.9, 0.8);
+          break;
+        }
         case 'ding':
           this._tone(cat, 'sine', 1319, 1319, 1.1, 0.3);
           this._tone(cat, 'sine', 1047, 1047, 1.4, 0.3, 0.32);
