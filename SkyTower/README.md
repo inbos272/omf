@@ -263,9 +263,6 @@ HTTP로 직접 부를 때는 `Authorization: Bearer <키>` 헤더를 붙여 `/ad
 > Google Play 출시 절차, 광고 추천, 데이터 보안 답변은 [`PLAY_STORE.md`](PLAY_STORE.md)에, 저작권 확인은 [`CREDITS.md`](CREDITS.md)에 정리했습니다. 개인정보처리방침은 `www/privacy.html`이며, **연락처 이메일을 직접 넣어야 합니다**.
 
 - **스튜디오 스플래시:** 실행하면 Polar Dino Entertainment 로고가 서리 효과와 함께 나타나고, 화면을 터치하면 스튜디오 사운드와 함께 게임으로 넘어갑니다.
-- **웹 링크 차단 (`js/gate.js`):** 앱(PWABuilder APK/AAB, Capacitor)이 아닌 웹 주소로 열면 "12월 31일, Google Play에서 만나요"와 남은 날짜만 보여 주고, 게임은 실행하지 않습니다.
-  - 앱 여부 판별: Android 앱이 페이지를 열 때 넘겨주는 `android-app://` 정보와 Capacitor 존재 여부로 판단합니다.
-  - 개발 PC(localhost)에서는 게임이 그대로 실행됩니다. 이 화면을 확인하려면 주소 끝에 `?gatetest`를 붙입니다.
 - **온라인 안정성:**
   - **재접속:** 연결이 끊겨도 바로 패배가 아닙니다. 15초 안에 자동으로 같은 경기에 다시 접속합니다.
   - **AI 멈춤 방지:** AI를 움직이던 호스트 휴대폰이 2초간 응답하지 않으면 서버가 다른 플레이어에게 AI를 넘깁니다. 그사이에도 각 휴대폰이 AI를 계속 움직여서 멈춰 보이지 않습니다.
@@ -334,17 +331,20 @@ powershell -ExecutionPolicy Bypass -File tools\serve.ps1
 ## GitHub에 올려서 실행 (GitHub Pages)
 
 1. GitHub에서 **Public** 저장소를 만듭니다.
-2. 저장소의 **Add file → Upload files**에 `SkyTower` 폴더를 끌어다 놓고 커밋합니다.
+2. 저장소의 **Add file → Upload files**에 `SkyTower` 폴더 **안의 내용 전부**를 끌어다 놓고 커밋합니다. 올라가는 것은 `www`, `server`, `tests`, `tools`, `index.html`, `README.md` 등입니다. 저장소 맨 위에 `index.html`과 `www` 폴더가 바로 보이면 맞게 올라간 것입니다.
 3. **Settings → Pages**에서 Source를 **Deploy from a branch**, Branch를 **main / (root)** 로 정하고 Save를 누릅니다.
 4. 1~2분 뒤 아래 주소로 접속합니다. 대소문자를 그대로 입력해야 합니다.
 
 ```text
-https://<GitHub아이디>.github.io/<저장소이름>/SkyTower/
+https://<GitHub아이디>.github.io/<저장소이름>/
 ```
 
-`SkyTower` 폴더 자체가 아니라 폴더 안의 파일들을 저장소 맨 위에 올렸다면 주소 끝의 `SkyTower/`를 뺍니다.
+맨 위의 `index.html`이 게임(`www/index.html`)으로 바로 넘겨 줍니다. 주소 끝에 `/`가 없거나 `?mode=ta` 같은 값이 붙어 있어도 그대로 동작합니다.
 
-수정본은 같은 위치에 다시 업로드하면 몇 분 안에 반영됩니다. 빌드 과정은 없습니다.
+- **폴더째 올린 경우:** `SkyTower` 폴더째 올렸다면 주소 끝에 `SkyTower/`를 붙이면 됩니다.
+- **업데이트:** 수정본은 같은 위치에 다시 올리면 몇 분 안에 반영됩니다. 빌드 과정은 없습니다.
+- **올리지 말 것:** `android`, `node_modules` 같은 앱 빌드 폴더는 올리지 마세요(`.gitignore`에 적어 두었습니다). 관리자 키 파일(`sky-tower-admin-key.txt`)은 `SkyTower` 폴더 바깥에 있으니 함께 올라가지 않습니다.
+- **`.nojekyll`:** GitHub가 사이트를 변환하지 않고 파일 그대로 보여 주게 하는 빈 파일입니다. 업로드에서 빠져도 게임은 동작합니다.
 
 ## PWABuilder로 스토어 패키지 만들기
 

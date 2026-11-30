@@ -509,18 +509,7 @@ img { transition: opacity .15s; }
 @keyframes sp-zoom { to { transform: scale(1.12); filter: blur(4px); } }
 @media (max-height: 520px) { .splash-logo-wrap { width: 104px; height: 104px; border-radius: 24px; } .splash-name { margin-top: 16px; font-size: 20px; } .splash-tap { bottom: calc(var(--safe-b) + 6vh); } }
 
-/* ---------- web-link gate (see js/gate.js) ---------- */
-body.gated { overflow: auto; background: radial-gradient(120% 80% at 50% 30%, #12284a, #0a1626 55%, #050b16); color: #eaf6ff; -webkit-user-select: text; user-select: text; }
-.gate { word-break: keep-all; overflow-wrap: anywhere; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 32px 24px; text-align: center; }
-.gate-logo { width: 132px; height: 132px; border-radius: 30px; box-shadow: 0 0 0 1px rgba(184, 232, 255, .25), 0 18px 50px rgba(0, 0, 0, .55), 0 0 60px rgba(143, 224, 255, .25); }
-.gate-studio { margin-top: 10px; font-size: 13px; letter-spacing: .4em; padding-left: .4em; color: #a9dcf5; font-weight: 700; }
-.gate-studio span { font-weight: 400; color: #8fbcd6; }
-.gate-game { margin-top: 18px; font-size: clamp(40px, 12vw, 72px); font-weight: 900; line-height: 1; color: #ffc93c; text-shadow: 0 3px 0 #9b5a06, 0 12px 30px rgba(0, 0, 0, .5); }
-.gate-title { margin-top: 18px; font-size: clamp(19px, 5.4vw, 26px); font-weight: 800; line-height: 1.35; max-width: 520px; }
-.gate-sub { font-size: 15px; line-height: 1.5; color: #b8cde0; max-width: 420px; }
-.gate-d { margin-top: 6px; font-size: 34px; font-weight: 900; letter-spacing: .04em; color: #8fe0ff; }
-.gate-play { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 10px 18px; border-radius: 14px; background: #000; box-shadow: 0 0 0 1px #5f6b7a; font-size: 15px; font-weight: 700; color: #fff; }
-.gate-play svg { width: 26px; height: 26px; }
+
 
 /* ---------- menu: duo buttons, play shine ---------- */
 .menu-duo { display: flex; gap: 10px; }

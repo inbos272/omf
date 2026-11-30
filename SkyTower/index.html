@@ -3,16 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="only light">
 <title>Sky Tower</title>
-<meta http-equiv="refresh" content="0; url=www/index.html">
-<script>location.replace('www/index.html' + location.search);</script>
+<link rel="icon" type="image/png" sizes="192x192" href="www/icons/icon-192.png">
+<!-- Entry page: GitHub Pages opens this at https://<id>.github.io/<repo>/ and it forwards to the game
+     in www/. Works whether the address ends in "/" or not, and keeps ?query / #hash. -->
+<script>
+  (function () {
+    var p = location.pathname;
+    if (!/\/$/.test(p) && !/\.html?$/i.test(p)) p += '/';   // ".../repo" → ".../repo/"
+    var dir = p.replace(/[^/]*$/, '');                        // folder this page lives in
+    location.replace(dir + 'www/index.html' + location.search + location.hash);
+  })();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=www/index.html"></noscript>
 <style>
-  html, body { height: 100%; margin: 0; background: #1f78ea; color: #fff; font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+  html, body { height: 100%; margin: 0; background: #0a1626; color: #eaf6ff; font-family: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
   body { display: grid; place-items: center; text-align: center; }
-  a { color: #ffc93c; font-weight: 800; }
+  a { color: #ffc93c; font-weight: 800; font-size: 18px; }
 </style>
 </head>
 <body>
-<a href="www/index.html">게임 시작하기</a>
+<a href="www/index.html">Sky Tower 시작하기</a>
 </body>
 </html>

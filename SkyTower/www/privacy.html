@@ -15,13 +15,6 @@
   table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 15px; }
   th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid #dde3ee; }
   th { background: #e9eef7; }
-  ul, ol { padding-left: 22px; margin: 8px 0; }
-  li { margin: 3px 0; }
-  h3 { font-size: 16px; margin: 16px 0 4px; }
-  td { overflow-wrap: anywhere; }
-  a { overflow-wrap: anywhere; }
-  th, td { word-break: keep-all; }
-  .kv th { width: 6.5em; min-width: 5em; }
   .en { margin-top: 48px; padding-top: 24px; border-top: 2px solid #dde3ee; }
   small { color: #5b6577; }
 </style>
@@ -30,138 +23,44 @@
 <main>
   <header><img src="img/polar-dino.png" alt=""><div><h1>Sky Tower 개인정보처리방침</h1><small>Polar Dino Entertainment · 시행일 2026년 12월 31일</small></div></header>
 
-  <p>Polar Dino Entertainment(이하 "개발자")는 「개인정보 보호법」을 지키며, Sky Tower(이하 "게임")를 이용하는 분의 개인정보를 아래와 같이 처리합니다. 게임은 회원가입이 없고, 이름·전화번호 같은 신원 정보를 게임 안에서 요구하지 않습니다.</p>
-  <p>게임은 <b>만 18세 이상</b>만 이용할 수 있습니다. 이 방침은 출시 전 시험 참여자에게도 적용합니다.</p>
+  <p>Polar Dino Entertainment(이하 "개발자")는 Sky Tower(이하 "게임")를 이용하는 분의 개인정보를 소중히 다룹니다. 게임은 회원가입이 없으며, 이름·전화번호·이메일 같은 신원 정보를 요구하지 않습니다.</p>
 
-  <h2>1. 처리하는 정보와 목적</h2>
+  <h2>1. 수집하는 정보</h2>
   <table>
     <tr><th>항목</th><th>목적</th><th>저장 위치</th></tr>
-    <tr><td>기기별 무작위 식별자(게임을 처음 실행할 때 생성)</td><td>온라인 대전, 랭킹, 닉네임 중복 방지</td><td>기기, 게임 서버(Cloudflare)</td></tr>
-    <tr><td>닉네임(직접 입력)</td><td>대전·랭킹·명예의 전당 표시</td><td>기기, 게임 서버</td></tr>
-    <tr><td>게임 기록(최고 층, 타임 어택 기록, 랭크 점수, 승수, 대전 횟수, 배치전 순위, 기록한 시각)</td><td>랭킹, 명예의 전당, 랭크 매칭</td><td>기기, 게임 서버</td></tr>
-    <tr><td>대전 정보(선택한 캐릭터·능력, 경기 중 위치와 결과)</td><td>대전 진행과 순위 판정</td><td>게임 서버가 경기 중에 사용(위치는 전달만 하고 저장하지 않음)</td></tr>
-    <tr><td>접속 IP 주소 등 통신 정보(자동 생성)</td><td>통신 연결, 보안, 가까운 경기 서버 선택</td><td>Cloudflare가 통신을 처리하며 이용. 게임 기록에는 저장하지 않음</td></tr>
-    <tr><td>코인, 캐릭터, 설정 등 진행 데이터와 나이 확인 답변</td><td>게임 진행 저장, 이용 연령 확인</td><td>기기에만 저장(서버로 보내지 않음)</td></tr>
-    <tr><td>문의할 때 보낸 이메일 주소, 닉네임, 문의 내용</td><td>문의와 삭제 요청 처리</td><td>개발자의 이메일(Google Gmail)</td></tr>
+    <tr><td>기기별 무작위 식별자(게임이 처음 실행될 때 생성)</td><td>온라인 대전, 랭킹, 닉네임 중복 방지</td><td>기기, 게임 서버(Cloudflare)</td></tr>
+    <tr><td>닉네임(직접 입력)</td><td>대전·랭킹 화면 표시</td><td>기기, 게임 서버</td></tr>
+    <tr><td>게임 기록(최고 층, 타임 어택 기록, 랭크 점수, 승수)</td><td>랭킹, 명예의 전당, 랭크 매칭</td><td>기기, 게임 서버</td></tr>
+    <tr><td>코인, 캐릭터, 설정 등 진행 데이터</td><td>게임 진행 저장</td><td>기기에만 저장</td></tr>
   </table>
-  <p>광고를 위해 Google이 직접 수집하는 정보는 3번에 따로 적었습니다.</p>
+  <p>온라인 대전 중에는 캐릭터 위치 같은 경기 정보가 서버를 거쳐 상대에게 전달되며, 경기가 끝나면 결과만 남습니다. 접속 지역(대륙 단위)은 가까운 서버를 고르는 데만 쓰이고 저장하지 않습니다.</p>
 
-  <h2>2. 보유 기간과 파기</h2>
-  <table>
-    <tr><th>정보</th><th>보유 기간</th></tr>
-    <tr><td>게임 서버의 식별자, 닉네임, 게임 기록(랭킹·명예의 전당 포함)</td><td>기간 만료일은 따로 두지 않습니다. <b>이용자가 삭제하거나 삭제를 요청할 때까지</b>, 또는 <b>게임 서비스를 끝낼 때까지</b> 보관합니다.</td></tr>
-    <tr><td>대전 방 정보(식별자, 닉네임, 캐릭터, 결과)</td><td>경기가 끝나고 약 1분 뒤 삭제합니다.</td></tr>
-    <tr><td>문의 이메일</td><td>처리를 마친 날부터 1년 안에 삭제합니다.</td></tr>
-    <tr><td>기기에만 저장하는 정보</td><td>게임 안에서 초기화하거나 앱을 삭제(또는 앱 데이터를 삭제)할 때까지</td></tr>
-  </table>
-  <ul>
-    <li><b>파기 시점:</b> 보유 기간이 끝나거나 더 이상 필요 없게 되면 지체 없이 파기합니다. 다만 법령에 따라 보관해야 하는 경우에는 그 정보만 분리해 보관합니다.</li>
-    <li><b>파기 방법:</b> 전자 파일은 게임 서버의 저장소에서 삭제하고, 개발자가 내려받은 백업 사본이 있으면 함께 지웁니다.</li>
-    <li><b>복구 이력:</b> Cloudflare 저장소의 시점 복구 기능 때문에, 삭제하기 전 상태가 최대 30일 동안 복구 이력에 남을 수 있습니다. 개발자는 삭제한 정보를 되살리는 데 이 기능을 쓰지 않습니다.</li>
-  </ul>
-  <h3>직접 삭제하는 방법</h3>
-  <p>게임 안 <b>설정 → 진행 데이터 초기화</b>를 누르면 기기의 진행 데이터와 함께 서버의 기록(닉네임, 랭킹, 랭크, 명예의 전당)이 삭제됩니다. 인터넷에 연결되지 않았으면, 다음에 게임이 서버에 연결할 때(닉네임 등록, 랭킹·대전 화면 열기 등) 삭제합니다. <b>앱을 삭제해도 서버 기록은 남으므로</b>, 먼저 초기화하거나 아래 이메일로 요청해 주세요.</p>
+  <h2>2. 광고</h2>
+  <p>게임에는 Google AdMob(또는 Google AdSense 게임 광고)의 광고가 포함될 수 있습니다. Google은 광고 제공과 측정을 위해 광고 ID, 기기 정보, 대략적인 위치 등을 수집할 수 있습니다. 자세한 내용은 <a href="https://policies.google.com/technologies/ads">Google 광고 정책</a>과 <a href="https://policies.google.com/privacy">Google 개인정보처리방침</a>을 확인해 주세요. Android 설정에서 광고 ID를 재설정하거나 맞춤 광고를 끌 수 있습니다.</p>
 
-  <h2>3. 광고와 Google의 정보 수집</h2>
-  <p>게임에는 Google AdMob(웹에서는 Google AdSense 게임 광고)의 광고가 포함됩니다. 광고 도구(SDK)가 아래 정보를 이용자의 기기에서 Google로 직접 보냅니다. 개발자는 게임 서버에 보관하는 식별자·닉네임·게임 기록을 광고를 위해 Google에 보내지 않습니다.</p>
-  <table class="kv">
-    <tr><th>수집·제공받는 자</th><td>Google LLC</td></tr>
-    <tr><th>수집 방법</th><td>앱에 포함된 Google 모바일 광고 SDK(웹은 광고 스크립트와 쿠키)가 자동으로 수집</td></tr>
-    <tr><th>항목</th><td>IP 주소(대략적인 위치 추정에 이용), 광고 ID·앱 세트 ID 등 기기 식별자, 앱 실행·터치·광고 시청 같은 이용 기록, 오류·성능 진단 정보</td></tr>
-    <tr><th>시점</th><td>나이 확인 뒤 게임을 이용하는 동안(광고 도구가 시작될 때와 광고를 요청·표시할 때)</td></tr>
-    <tr><th>이용 목적</th><td>광고 제공(맞춤 광고 포함)과 효과 측정, 통계 분석, 부정 이용 방지</td></tr>
-    <tr><th>보유 기간</th><td>Google 정책에 따라 삭제되거나 보유 기간이 끝날 때까지(법령상 필요하면 더 길게 보관). 광고 서버 로그의 IP 주소 일부는 9개월, 쿠키 정보는 18개월 뒤 지워 익명화합니다.</td></tr>
-    <tr><th>거부·조절 방법</th><td>Android 설정에서 광고 ID를 삭제·재설정하거나 맞춤 광고를 끌 수 있습니다. 수집 자체를 원하지 않으면 게임을 삭제해 주세요.</td></tr>
-  </table>
-  <p>유럽경제지역(EEA), 영국, 스위스 등 동의가 필요한 지역에서는 광고를 요청하기 전에 동의 창을 보여 드립니다. 선택한 내용은 게임 안 <b>설정 → 광고 개인정보 설정</b>에서 언제든지 바꾸거나 철회할 수 있습니다.</p>
-  <p>자세한 내용: <a href="https://policies.google.com/technologies/ads">https://policies.google.com/technologies/ads</a> · <a href="https://policies.google.com/privacy">https://policies.google.com/privacy</a></p>
+  <h2>3. 보관과 삭제</h2>
+  <p>게임 안 <b>설정 → 진행 데이터 초기화</b>를 누르면 기기의 데이터와 함께 서버의 기록(닉네임, 랭킹, 랭크, 명예의 전당)이 삭제됩니다. 앱을 삭제하면 기기의 데이터가 지워지며, 서버 기록 삭제는 아래 연락처로도 요청할 수 있습니다.</p>
 
-  <h2>4. 제3자 제공과 처리 위탁</h2>
-  <p>개발자는 이용자의 정보를 판매하지 않습니다. 법령에 근거가 있는 경우를 빼고, 3번의 광고 관련 수집 외에는 제3자에게 제공하지 않습니다. 랭킹·대전·명예의 전당의 닉네임과 기록은 다른 이용자에게 보입니다.</p>
-  <table>
-    <tr><th>수탁자</th><th>맡긴 업무</th></tr>
-    <tr><td>Cloudflare, Inc.</td><td>게임 서버 운영, 정보 저장, 통신 중계와 보안</td></tr>
-  </table>
+  <h2>4. 제3자 제공</h2>
+  <p>개발자는 수집한 정보를 판매하거나 광고 목적 외로 제3자에게 제공하지 않습니다. 서버 운영은 Cloudflare, Inc.의 인프라를 사용합니다.</p>
 
-  <h2>5. 국외 이전</h2>
-  <h3>① Cloudflare (처리 위탁·보관)</h3>
-  <table class="kv">
-    <tr><th>이전받는 자</th><td>Cloudflare, Inc. (101 Townsend St., San Francisco, CA 94107, USA)<br>privacyquestions@cloudflare.com · dpo@cloudflare.com · +1 (650) 319-8930</td></tr>
-    <tr><th>이전 국가</th><td>주로 미국과 유럽경제지역. Cloudflare와 계열사가 있는 영국, 싱가포르, 호주, 독일, 포르투갈, 프랑스, 일본, 캐나다, 네덜란드, 아랍에미리트, 인도, 멕시코, 말레이시아, 스웨덴 등에서도 처리될 수 있습니다.</td></tr>
-    <tr><th>이전 항목</th><td>기기 식별자, 닉네임, 게임 기록, 대전 정보, IP 주소 등 통신 정보</td></tr>
-    <tr><th>시기와 방법</th><td>닉네임 등록, 랭킹·대전 화면 이용, 기록 전송, 온라인 대전을 할 때 암호화된 통신(HTTPS/WSS)으로 전송</td></tr>
-    <tr><th>이용 목적</th><td>게임 서버 운영, 정보 저장, 통신 중계와 보안</td></tr>
-    <tr><th>보유 기간</th><td>2번의 보유 기간과 같음(위탁이 끝나면 삭제). 통신 정보는 Cloudflare 정책에 따름</td></tr>
-    <tr><th>이전 근거</th><td>「개인정보 보호법」 제28조의8 제1항 제3호(서비스 제공에 필요한 처리 위탁·보관, 처리방침 공개)</td></tr>
-    <tr><th>거부 방법과 효과</th><td>인터넷에 연결하지 않고 이용하거나, 게임을 이용하지 않거나, 이메일로 거부 의사를 알릴 수 있습니다. 거부하면 닉네임 등록, 랭킹, 온라인 대전을 이용할 수 없습니다.</td></tr>
-  </table>
-  <h3>② Google (광고, 이메일)</h3>
-  <table class="kv">
-    <tr><th>이전받는 자</th><td>Google LLC (1600 Amphitheatre Parkway, Mountain View, California 94043, USA)<br>국내대리인: 구글코리아 유한회사, 서울특별시 강남구 테헤란로 152, 22층, 02-722-7778, data-access-requests@google.com</td></tr>
-    <tr><th>이전 국가</th><td>미국 등 Google 데이터 센터가 있는 국가 (<a href="https://datacenters.google/locations/">https://datacenters.google/locations/</a>)</td></tr>
-    <tr><th>이전 항목</th><td>3번의 광고 관련 항목. 문의하는 경우 이메일 주소와 문의 내용</td></tr>
-    <tr><th>시기와 방법</th><td>게임을 이용하는 동안 광고 SDK가, 또는 이메일을 보낼 때 네트워크로 전송</td></tr>
-    <tr><th>이용 목적</th><td>3번의 광고 목적, 이메일 서비스 제공</td></tr>
-    <tr><th>보유 기간</th><td>3번의 보유 기간. 문의 이메일은 2번의 기간</td></tr>
-    <tr><th>거부 방법과 효과</th><td>게임을 이용하지 않으면 광고 정보가 전송되지 않습니다. 유럽 등에서는 동의 창에서 거부할 수 있습니다. 이메일 문의를 하지 않으면 이메일 정보는 전송되지 않습니다.</td></tr>
-  </table>
+  <h2>5. 아동</h2>
+  <p>게임은 아동을 대상으로 한 맞춤형 광고를 의도하지 않습니다. 만 13세 미만 이용자가 있는 경우 보호자의 동의 하에 이용해 주세요.</p>
 
-  <h2>6. 자동으로 저장·수집하는 장치</h2>
-  <p>게임은 진행 데이터를 기기의 앱 저장 공간(웹에서는 브라우저의 로컬 저장소)에 저장합니다. 광고 도구는 광고 ID(웹에서는 쿠키)를 사용합니다. Android 설정에서 앱 데이터를 지우거나 광고 ID를 삭제할 수 있고, 웹에서는 브라우저 설정에서 쿠키와 저장 데이터를 지우거나 막을 수 있습니다. 저장 공간을 막으면 진행 상황이 저장되지 않을 수 있습니다.</p>
-
-  <h2>7. 이용자와 법정대리인의 권리</h2>
-  <ul>
-    <li>언제든지 개인정보의 열람, 정정, 삭제, 처리 정지, 동의 철회를 요청할 수 있습니다.</li>
-    <li>아래 이메일로 <b>닉네임</b>과 요청 내용을 보내 주세요. 본인 확인을 위해 내 기록이 보이는 게임 화면 등을 더 요청할 수 있습니다.</li>
-    <li>요청을 받은 날부터 10일 안에 처리 결과를 알려 드립니다. 법령에 따라 거절하거나 미뤄야 하면 그 이유를 알려 드립니다.</li>
-    <li>대리인은 위임장 등 위임 사실을 확인할 수 있는 자료와 함께 요청할 수 있습니다.</li>
-  </ul>
-
-  <h2>8. 만 18세 미만의 이용 제한</h2>
-  <p>게임은 <b>만 18세 이상</b>만 이용할 수 있습니다. 처음 실행할 때 나이를 확인합니다. 만 18세 미만이라고 답하면 게임이 시작되지 않으며, 게임 서버로 정보를 보내지 않고 광고도 요청하지 않습니다. 개발자는 만 18세 미만(특히 만 14세 미만 아동)의 개인정보를 의도적으로 수집하지 않으며, 그러한 정보를 알게 되면 지체 없이 삭제합니다. 보호자(법정대리인)는 아래 이메일로 닉네임과 함께 확인이나 삭제를 요청할 수 있습니다.</p>
-
-  <h2>9. 안전하게 지키기 위한 조치</h2>
-  <ul>
-    <li>회원가입 없이 필요한 최소한의 정보만 처리합니다.</li>
-    <li>기기와 서버 사이의 통신을 암호화(HTTPS/WSS)합니다.</li>
-    <li>기기 식별자는 랭킹 화면 등으로 다른 이용자에게 공개하지 않습니다.</li>
-    <li>서버 관리 기능은 비밀 키가 있어야 사용할 수 있고, 개발자만 접근합니다.</li>
-  </ul>
-
-  <h2>10. 개인정보 보호책임자</h2>
-  <p>성명: <b>심재형</b><br>이메일: <b><a href="mailto:jhsim127@gmail.com">jhsim127@gmail.com</a></b><br>개인정보에 관한 문의, 불만 처리, 열람·삭제 요청을 받아 처리합니다.</p>
-
-  <h2>11. 권익 침해 구제 기관</h2>
-  <ul>
-    <li>개인정보분쟁조정위원회: 1833-6972 (www.kopico.go.kr)</li>
-    <li>개인정보침해신고센터: 국번 없이 118 (privacy.kisa.or.kr)</li>
-    <li>대검찰청: 국번 없이 1301 (www.spo.go.kr)</li>
-    <li>경찰청: 국번 없이 182 (ecrm.police.go.kr)</li>
-  </ul>
-
-  <h2>12. 방침의 변경</h2>
-  <p>이 방침은 2026년 12월 31일부터 시행합니다. 내용이 바뀌면 이 페이지에 알립니다.</p>
+  <h2>6. 연락처</h2>
+  <p>개인정보 관련 문의: <b>[연락처 이메일을 여기에 적어 주세요]</b></p>
 
   <div class="en">
-    <h1>Privacy Policy (English summary)</h1>
-    <p>Sky Tower by Polar Dino Entertainment has no accounts and does not ask for your name or phone number in the game. It is only for people aged <b>18 and over</b>. This policy also applies to pre-release testers. If the Korean and English texts differ, the Korean text applies.</p>
-    <h2>What is processed</h2>
-    <p>A random device identifier, the nickname you choose, your game records (best floor, time-attack best, rank points, wins, games played, placement results, record times) and match data (character, ability, positions and results) are sent to our game server (Cloudflare) for online play, leaderboards, the Hall of Fame and unique nicknames. Cloudflare processes your IP address to carry and protect the connection; your approximate region is used to pick a nearby match server and is not stored in game records. Coins, settings, other progress and your age answer stay on your device. If you email us, we receive your email address and message (Gmail).</p>
-    <h2>How long it is kept</h2>
-    <p>Server records have no fixed expiry date: they are kept <b>until you delete them or ask us to</b>, or <b>until the game service ends</b>, and are then deleted without delay, including any backup copy we made. Cloudflare's point-in-time recovery may hold an earlier state for up to 30 days; we do not use it to bring deleted data back. Match room data is deleted about one minute after the match. Enquiry emails are deleted within one year after we have dealt with them.</p>
-    <h2>Deleting your data and your rights</h2>
-    <p><b>Settings → Reset progress</b> deletes your progress on the device and your records on the server (nickname, leaderboards, rank, Hall of Fame). Uninstalling the app does not delete server records. You can also ask to see, correct, delete or stop the processing of your data, or withdraw consent, by emailing your nickname and request to the address below. We may ask for something that shows the record is yours, and we answer within 10 days.</p>
+    <h1>Privacy Policy (English)</h1>
+    <p>Sky Tower by Polar Dino Entertainment has no accounts and does not ask for your name, phone number or email.</p>
+    <h2>What is collected</h2>
+    <p>A random device identifier created on first launch, the nickname you choose, and your game records (best floor, time-attack best, rank points, wins) are stored on our game server (Cloudflare) for online play, leaderboards and unique nicknames. Coins, characters and settings stay on your device. During online races, positions are relayed to other players; only the result is kept. Your continent is used only to pick a nearby server and is not stored.</p>
     <h2>Ads</h2>
-    <p>The game shows ads from Google AdMob (AdSense for games on the web). Google's SDK automatically collects your IP address (used to estimate approximate location), advertising ID, app set ID and other device identifiers, app interactions and diagnostics, to serve and measure ads, for analytics and to prevent fraud, and keeps them under Google's retention policies. We do not send Google the identifier, nickname or game records held on our server. You can delete or reset your advertising ID or turn off personalised ads in Android settings; if you do not want this collection at all, please remove the game. Where consent is required (for example in the EEA, the UK and Switzerland), the game asks before requesting ads, and you can change your choice in <b>Settings → Ad privacy settings</b>. See <a href="https://policies.google.com/technologies/ads">https://policies.google.com/technologies/ads</a>.</p>
-    <h2>Processors and international transfers</h2>
-    <p>We do not sell your information. <b>Cloudflare, Inc.</b> (101 Townsend St., San Francisco, CA 94107, USA; privacyquestions@cloudflare.com) hosts the server on our behalf, mainly in the United States and the European Economic Area, and may process data in other countries where Cloudflare and its group companies operate (listed in the Korean section). Data is sent over encrypted connections when you use online features; if you do not agree, play offline or do not use the game (online features will not work). <b>Google LLC</b> (1600 Amphitheatre Parkway, Mountain View, CA 94043, USA) receives the advertising data above, and enquiry emails, in the United States and other countries with Google data centres.</p>
-    <h2>Under 18</h2>
-    <p>The game asks for your age on first launch. If the answer is under 18, the game does not start, nothing is sent to our game server and no ads are requested. We do not knowingly collect personal information from anyone under 18 (in particular children under 14), and delete it without delay if we learn of it. A parent or legal guardian can ask us to check or delete it; please include the nickname.</p>
-    <h2>Security</h2>
-    <p>We process only what is needed, encrypt traffic (HTTPS/WSS), never show the device identifier to other players, and protect the server's admin functions with a secret key held by the developer.</p>
-    <h2>Privacy officer and contact</h2>
-    <p>Sim Jae-hyung · <b><a href="mailto:jhsim127@gmail.com">jhsim127@gmail.com</a></b></p>
-    <p><small>Effective 31 December 2026</small></p>
+    <p>The game may show ads from Google AdMob (or AdSense for games). Google may collect your advertising ID, device information and approximate location to serve and measure ads. See <a href="https://policies.google.com/technologies/ads">Google's ads policy</a>. You can reset your advertising ID or opt out of personalised ads in Android settings.</p>
+    <h2>Deleting your data</h2>
+    <p>In the game, <b>Settings → Reset progress</b> deletes your data on the device and your records on the server (nickname, leaderboards, rank, Hall of Fame). You can also ask us to delete server records.</p>
+    <h2>Contact</h2>
+    <p><b>[Add your contact email here]</b></p>
   </div>
 </main>
 </body>

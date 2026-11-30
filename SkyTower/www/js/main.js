@@ -2,7 +2,6 @@
 (function () {
   'use strict';
   const S = window.SKY;
-  if (S.BLOCKED) return; // opened from a web link: gate.js shows the Google Play notice instead
   const C = S.CFG;
   const t = (k, v) => S.t(k, v);
   const params = new URLSearchParams(location.search);
