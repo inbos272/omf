@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const S = window.SKY;
+  if (S.BLOCKED) return; // opened from a web link: gate.js shows the Google Play notice instead
   const C = S.CFG;
   const t = (k, v) => S.t(k, v);
   const params = new URLSearchParams(location.search);
@@ -575,6 +576,7 @@
 
   G.pause = () => {
     if (online()) return; // the race keeps going for everyone else
+    if (S.Ads.busy) return; // a full-screen ad hides the game: don't pause, or the elevator reward is lost
     if (G.state !== 'play' && G.state !== 'countdown') return;
     G.state = 'paused';
     input.enabled = false;
@@ -1170,6 +1172,7 @@
         else if (open('ranking')) ui.overlay('ranking', false);
         else if (open('elevator')) ui.closeElevator();
         else if (open('versus')) ui.overlay('versus', false);
+        else if (open('policy')) ui.overlay('policy', false);
         else if (open('settings')) ui.closeSettings();
         else if (G.state === 'play') G.pause();
         else if (G.state === 'paused') G.resumeWithCountdown();

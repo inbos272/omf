@@ -41,7 +41,7 @@
     <tr><td>게임 기록(최고 층, 타임 어택 기록, 랭크 점수, 승수, 대전 횟수, 배치전 순위, 기록한 시각)</td><td>랭킹, 명예의 전당, 랭크 매칭</td><td>기기, 게임 서버</td></tr>
     <tr><td>대전 정보(선택한 캐릭터·능력, 경기 중 위치와 결과)</td><td>대전 진행과 순위 판정</td><td>게임 서버가 경기 중에 사용(위치는 전달만 하고 저장하지 않음)</td></tr>
     <tr><td>접속 IP 주소 등 통신 정보(자동 생성)</td><td>통신 연결, 보안, 가까운 경기 서버 선택</td><td>Cloudflare가 통신을 처리하며 이용. 게임 기록에는 저장하지 않음</td></tr>
-    <tr><td>코인, 캐릭터, 설정 등 진행 데이터와 나이 확인 답변</td><td>게임 진행 저장, 이용 연령 확인</td><td>기기에만 저장(서버로 보내지 않음)</td></tr>
+    <tr><td>코인, 캐릭터, 설정 등 진행 데이터</td><td>게임 진행 저장</td><td>기기에만 저장(서버로 보내지 않음)</td></tr>
     <tr><td>문의할 때 보낸 이메일 주소, 닉네임, 문의 내용</td><td>문의와 삭제 요청 처리</td><td>개발자의 이메일(Google Gmail)</td></tr>
   </table>
   <p>광고를 위해 Google이 직접 수집하는 정보는 3번에 따로 적었습니다.</p>
@@ -68,7 +68,7 @@
     <tr><th>수집·제공받는 자</th><td>Google LLC</td></tr>
     <tr><th>수집 방법</th><td>앱에 포함된 Google 모바일 광고 SDK(웹은 광고 스크립트와 쿠키)가 자동으로 수집</td></tr>
     <tr><th>항목</th><td>IP 주소(대략적인 위치 추정에 이용), 광고 ID·앱 세트 ID 등 기기 식별자, 앱 실행·터치·광고 시청 같은 이용 기록, 오류·성능 진단 정보</td></tr>
-    <tr><th>시점</th><td>나이 확인 뒤 게임을 이용하는 동안(광고 도구가 시작될 때와 광고를 요청·표시할 때)</td></tr>
+    <tr><th>시점</th><td>게임을 이용하는 동안(광고 도구가 시작될 때와 광고를 요청·표시할 때)</td></tr>
     <tr><th>이용 목적</th><td>광고 제공(맞춤 광고 포함)과 효과 측정, 통계 분석, 부정 이용 방지</td></tr>
     <tr><th>보유 기간</th><td>Google 정책에 따라 삭제되거나 보유 기간이 끝날 때까지(법령상 필요하면 더 길게 보관). 광고 서버 로그의 IP 주소 일부는 9개월, 쿠키 정보는 18개월 뒤 지워 익명화합니다.</td></tr>
     <tr><th>거부·조절 방법</th><td>Android 설정에서 광고 ID를 삭제·재설정하거나 맞춤 광고를 끌 수 있습니다. 수집 자체를 원하지 않으면 게임을 삭제해 주세요.</td></tr>
@@ -118,7 +118,7 @@
   </ul>
 
   <h2>8. 만 18세 미만의 이용 제한</h2>
-  <p>게임은 <b>만 18세 이상</b>만 이용할 수 있습니다. 처음 실행할 때 나이를 확인합니다. 만 18세 미만이라고 답하면 게임이 시작되지 않으며, 게임 서버로 정보를 보내지 않고 광고도 요청하지 않습니다. 개발자는 만 18세 미만(특히 만 14세 미만 아동)의 개인정보를 의도적으로 수집하지 않으며, 그러한 정보를 알게 되면 지체 없이 삭제합니다. 보호자(법정대리인)는 아래 이메일로 닉네임과 함께 확인이나 삭제를 요청할 수 있습니다.</p>
+  <p>게임은 <b>만 18세 이상</b>만 이용할 수 있습니다. Google Play의 미성년자 접근 제한을 적용해 제공하므로, Google이 만 18세 미만으로 판단한 계정에서는 스토어에서 내려받을 수 없습니다. 개발자는 만 18세 미만(특히 만 14세 미만 아동)의 개인정보를 의도적으로 수집하지 않으며, 그러한 정보를 알게 되면 지체 없이 삭제합니다. 보호자(법정대리인)는 아래 이메일로 닉네임과 함께 확인이나 삭제를 요청할 수 있습니다.</p>
 
   <h2>9. 안전하게 지키기 위한 조치</h2>
   <ul>
@@ -146,7 +146,7 @@
     <h1>Privacy Policy (English summary)</h1>
     <p>Sky Tower by Polar Dino Entertainment has no accounts and does not ask for your name or phone number in the game. It is only for people aged <b>18 and over</b>. This policy also applies to pre-release testers. If the Korean and English texts differ, the Korean text applies.</p>
     <h2>What is processed</h2>
-    <p>A random device identifier, the nickname you choose, your game records (best floor, time-attack best, rank points, wins, games played, placement results, record times) and match data (character, ability, positions and results) are sent to our game server (Cloudflare) for online play, leaderboards, the Hall of Fame and unique nicknames. Cloudflare processes your IP address to carry and protect the connection; your approximate region is used to pick a nearby match server and is not stored in game records. Coins, settings, other progress and your age answer stay on your device. If you email us, we receive your email address and message (Gmail).</p>
+    <p>A random device identifier, the nickname you choose, your game records (best floor, time-attack best, rank points, wins, games played, placement results, record times) and match data (character, ability, positions and results) are sent to our game server (Cloudflare) for online play, leaderboards, the Hall of Fame and unique nicknames. Cloudflare processes your IP address to carry and protect the connection; your approximate region is used to pick a nearby match server and is not stored in game records. Coins, settings and other progress stay on your device. If you email us, we receive your email address and message (Gmail).</p>
     <h2>How long it is kept</h2>
     <p>Server records have no fixed expiry date: they are kept <b>until you delete them or ask us to</b>, or <b>until the game service ends</b>, and are then deleted without delay, including any backup copy we made. Cloudflare's point-in-time recovery may hold an earlier state for up to 30 days; we do not use it to bring deleted data back. Match room data is deleted about one minute after the match. Enquiry emails are deleted within one year after we have dealt with them.</p>
     <h2>Deleting your data and your rights</h2>
@@ -156,7 +156,7 @@
     <h2>Processors and international transfers</h2>
     <p>We do not sell your information. <b>Cloudflare, Inc.</b> (101 Townsend St., San Francisco, CA 94107, USA; privacyquestions@cloudflare.com) hosts the server on our behalf, mainly in the United States and the European Economic Area, and may process data in other countries where Cloudflare and its group companies operate (listed in the Korean section). Data is sent over encrypted connections when you use online features; if you do not agree, play offline or do not use the game (online features will not work). <b>Google LLC</b> (1600 Amphitheatre Parkway, Mountain View, CA 94043, USA) receives the advertising data above, and enquiry emails, in the United States and other countries with Google data centres.</p>
     <h2>Under 18</h2>
-    <p>The game asks for your age on first launch. If the answer is under 18, the game does not start, nothing is sent to our game server and no ads are requested. We do not knowingly collect personal information from anyone under 18 (in particular children under 14), and delete it without delay if we learn of it. A parent or legal guardian can ask us to check or delete it; please include the nickname.</p>
+    <p>The game is offered on Google Play with Restrict Minor Access, so accounts that Google determines to be under 18 cannot download it from the store. We do not knowingly collect personal information from anyone under 18 (in particular children under 14), and delete it without delay if we learn of it. A parent or legal guardian can ask us to check or delete it; please include the nickname.</p>
     <h2>Security</h2>
     <p>We process only what is needed, encrypt traffic (HTTPS/WSS), never show the device identifier to other players, and protect the server's admin functions with a secret key held by the developer.</p>
     <h2>Privacy officer and contact</h2>

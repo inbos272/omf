@@ -90,6 +90,11 @@
       $('btnCollBack').onclick = () => G.toMenu(false);
       $('btnCollAction').onclick = () => this.collAction();
       $('btnSetClose').onclick = () => this.closeSettings();
+      $('btnPolicy').onclick = () => this.openPolicy();
+      $('btnPolicyClose').onclick = () => this.overlay('policy', false);
+      $('btnAdPrivacy').onclick = async () => {
+        if (!(await S.Ads.showPrivacyOptions())) this.toast(t('set.adPrivacyFail'), 2200);
+      };
       $('btnReset').onclick = () => this.overlay('confirm', true);
       $('btnResetNo').onclick = () => this.overlay('confirm', false);
       $('btnResetYes').onclick = () => {
@@ -249,8 +254,14 @@
       this.nickMsg($('sNickMsg'), '');
     }
 
+    openPolicy() {
+      $('policyFrame').src = 'privacy.html'; // (re)loaded each time, so it always starts at the top
+      this.overlay('policy', true);
+    }
+
     openSettings() {
       this._syncSettings();
+      $('btnAdPrivacy').classList.toggle('hidden', !S.Ads.privacyOptions);
       this.overlay('settings', true);
     }
     closeSettings() {

@@ -20,6 +20,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="css/game.css">
+<script src="js/gate.js"></script>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -185,6 +186,11 @@
         <div class="seg" id="sQuality">
           <button data-q="auto" data-i18n="q.auto"></button><button data-q="low" data-i18n="q.low"></button><button data-q="medium" data-i18n="q.medium"></button><button data-q="high" data-i18n="q.high"></button>
         </div>
+        <h3 data-i18n="set.privacy"></h3>
+        <div class="privacy-btns">
+          <button id="btnAdPrivacy" class="btn btn-wide hidden" data-i18n="set.adPrivacy"></button>
+          <button id="btnPolicy" class="btn btn-wide" data-i18n="set.policy"></button>
+        </div>
         <h3 data-i18n="set.data"></h3>
         <button id="btnReset" class="btn btn-wide btn-danger" data-i18n="set.reset"></button>
         <p class="credit" data-i18n="set.local"></p>
@@ -288,6 +294,14 @@
       <p class="confirm-text" data-i18n="confirm.text"></p>
       <button id="btnResetYes" class="btn btn-wide btn-danger" data-i18n="confirm.yes"></button>
       <button id="btnResetNo" class="btn btn-wide" data-i18n="confirm.no"></button>
+    </div>
+  </section>
+
+  <!-- PRIVACY POLICY (the bundled privacy.html, readable offline) -->
+  <section id="policy" class="screen modal hidden">
+    <div class="panel policy-panel">
+      <div class="panel-head"><h2 data-i18n="set.policy"></h2><button id="btnPolicyClose" class="icon-btn" data-i18n-aria="common.close"><svg viewBox="0 0 24 24"><path d="M6.2 4.2L12 10l5.8-5.8 2 2L14 12l5.8 5.8-2 2L12 14l-5.8 5.8-2-2L10 12 4.2 6.2z"/></svg></button></div>
+      <iframe id="policyFrame" title="Privacy Policy" sandbox></iframe>
     </div>
   </section>
 

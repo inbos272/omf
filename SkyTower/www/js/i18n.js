@@ -115,9 +115,13 @@
   a('q.low', '낮음', 'Low', '低', '低', 'Bajo');
   a('q.medium', '보통', 'Medium', '中', '中', 'Medio');
   a('q.high', '높음', 'High', '高', '高', 'Alto');
+  a('set.privacy', '개인정보', 'Privacy', 'プライバシー', '隐私', 'Privacidad');
+  a('set.policy', '개인정보처리방침', 'Privacy policy', 'プライバシーポリシー', '隐私政策', 'Política de privacidad');
+  a('set.adPrivacy', '광고 개인정보 설정', 'Ad privacy settings', '広告のプライバシー設定', '广告隐私设置', 'Privacidad de anuncios');
+  a('set.adPrivacyFail', '지금은 설정 창을 열 수 없어요', 'Can\'t open the settings right now', '今は設定画面を開けません', '暂时无法打开设置', 'No se pueden abrir los ajustes ahora');
   a('set.data', '데이터', 'Data', 'データ', '数据', 'Datos');
   a('set.reset', '진행 데이터 초기화', 'Reset progress', '進行データを初期化', '重置进度', 'Borrar progreso');
-  a('set.local', '모든 데이터는 이 기기에만 저장됩니다.', 'All data stays on this device.', 'データはこの端末にのみ保存されます。', '所有数据仅保存在本设备上。', 'Los datos se guardan solo en este dispositivo.');
+  a('set.local', '코인·캐릭터·설정은 이 기기에만 저장됩니다. 닉네임과 게임 기록은 온라인 서버에도 저장됩니다.', 'Coins, characters and settings stay on this device. Your nickname and game records are also stored on the online server.', 'コイン・キャラクター・設定はこの端末にのみ保存されます。ニックネームとゲーム記録はオンラインサーバーにも保存されます。', '金币、角色和设置仅保存在本设备上。昵称和游戏记录也会保存到在线服务器。', 'Las monedas, los personajes y los ajustes se guardan solo en este dispositivo. Tu apodo y tus récords también se guardan en el servidor online.');
   a('confirm.title', '정말 초기화할까요?', 'Reset everything?', '本当に初期化しますか？', '确定要重置吗？', '¿Borrar todo?');
   a('confirm.text', '코인, 최고 기록, 잠금 해제한 스킨과 테마가 모두 삭제돼요. 서버의 랭킹·랭크·명예의 전당 기록도 함께 지워지며 되돌릴 수 없습니다.', 'Coins, records, skins and themes will be deleted, along with your rankings, rank and Hall of Fame entry on the server. This can\'t be undone.', 'コイン・記録・スキン・テーマに加え、サーバーのランキング・ランク・殿堂の記録も消え、元に戻せません。', '金币、纪录、皮肤和主题，以及服务器上的排行榜、段位和名人堂记录都会被删除，且无法恢复。', 'Se borrarán monedas, récords, aspectos y temas, y también tus clasificaciones, rango y Salón de la fama en el servidor. No se puede deshacer.');
   a('reset.done', '서버 기록까지 모두 지웠어요', 'Your server records were erased too', 'サーバーの記録も消去しました', '服务器记录也已清除', 'También se borraron tus registros del servidor');

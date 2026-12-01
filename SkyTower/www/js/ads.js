@@ -62,13 +62,17 @@
   const Ads = {
     provider: 'placeholder',
     busy: false,
+    ready: false,          // AdMob: consent handled and the ads SDK started
+    privacyOptions: false, // true where the law needs an "ad privacy settings" button
+    _setup: null,
+    _consentReset: false,
 
     async init() {
       const c = cfg();
       try {
         if (c.provider === 'admob' && admob()) {
-          await admob().initialize({ initializeForTesting: !!(c.admob && c.admob.testing) });
           this.provider = 'admob';
+          await this._prepare();
         } else if (c.provider === 'h5' && c.h5 && c.h5.client) {
           loadH5(c.h5.client);
           this.provider = 'h5';
@@ -78,13 +82,67 @@
       }
     },
 
+    // AdMob start-up: consent first, then the ads SDK. Resolves true once ads may be requested.
+    // A failure (offline on first launch, for example) is tried again at the next rewarded ad.
+    _prepare() {
+      if (this.ready) return Promise.resolve(true);
+      if (!this._setup) this._setup = this._startAdmob().finally(() => { this._setup = null; });
+      return this._setup;
+    },
+
+    async _startAdmob() {
+      const A = admob(), c = cfg().admob || {};
+      try {
+        const info = await this._gatherConsent(A, c);
+        this.privacyOptions = info.privacyOptionsRequirementStatus === 'REQUIRED';
+        if (!info.canRequestAds) return false;
+        await A.initialize({ initializeForTesting: !!c.testing });
+        this.ready = true;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+
+    // Google's consent SDK (UMP). The consent window appears only for players who need it (EEA, UK,
+    // Switzerland …) and only until they have answered.
+    async _gatherConsent(A, c) {
+      const options = {};
+      // Testing only: behave as if the device were in Europe and ask again on every launch.
+      if (c.testing && c.consentTestEEA) {
+        options.debugGeography = 1;
+        if (!this._consentReset) { this._consentReset = true; await A.resetConsentInfo(); }
+      }
+      let info = {};
+      // Either step can fail without a network; an answer from an earlier launch may still count.
+      try { info = Object.assign(info, await A.requestConsentInfo(options)); } catch (e) { /* see above */ }
+      try { info = Object.assign(info, await A.showConsentForm()); } catch (e) { /* see above */ }
+      return info;
+    },
+
+    // Settings button: change or withdraw the ad consent. false if the window couldn't be opened.
+    async showPrivacyOptions() {
+      const A = admob();
+      if (!A) return false;
+      try {
+        await A.showPrivacyOptionsForm();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+
     // Resolves true only if the player watched the ad through (reward earned).
     async rewarded(placement) {
       if (this.busy) return false;
       this.busy = true;
       quiet(true);
       try {
-        if (this.provider === 'admob') return await this._admobRewarded();
+        if (this.provider === 'admob') {
+          // Not started yet: try now, but never leave the button hanging.
+          if (!this.ready && !(await Promise.race([this._prepare(), new Promise((r) => setTimeout(r, 8000, false))]))) return false;
+          return await this._admobRewarded();
+        }
         if (this.provider === 'h5') return await this._h5('reward', placement);
         return await placeholder(true);
       } catch (e) {
@@ -100,7 +158,8 @@
       this.busy = true;
       quiet(true);
       try {
-        if (this.provider === 'admob') await this._admobInterstitial();
+        // Between games, skip silently if ads haven't started: no consent window or wait here.
+        if (this.provider === 'admob') { if (this.ready) await this._admobInterstitial(); }
         else if (this.provider === 'h5') await this._h5('next', placement);
         else await placeholder(false);
       } catch (e) {
